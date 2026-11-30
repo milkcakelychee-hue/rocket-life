@@ -1727,11 +1727,11 @@ function boardCards(scope) {
   const cols = boardCols(), keys = cols.map((c) => c[0]);
   // งานที่อยู่ในช่องที่ถูกลบไปแล้ว ให้แสดงในช่องแรก
   const colKey = (x) => { const k = colOf(x); return keys.indexOf(k) > -1 ? k : 'todo'; };
-  return `<div class="bcols" style="grid-template-columns:repeat(${cols.length - 1}, minmax(150px, 1fr)) minmax(130px, .8fr) 36px">${cols.map(([k, l, c]) => {
+  return `<div class="bcols" style="grid-template-columns:repeat(${cols.length - 1}, minmax(150px, 1fr)) minmax(130px, .8fr)">${cols.map(([k, l, c]) => {
     const its = items.filter((it) => colKey(it.ref) === k);
     return `<div class="bcol" data-drop-col="${k}"><div class="between bcol-h"><button class="bcol-name" data-act="editCol" data-k="${k}" title="แก้ไขช่องนี้"><i style="background:${c}"></i>${esc(l)}${ic('edit', 12, 2)}</button><span class="muted">${its.length}</span></div>
       ${its.map((it) => boardCard(it, scope === 'today')).join('') || '<div class="bempty">ลากมาวางที่นี่</div>'}</div>`;
-  }).join('')}<button class="bcol-add" data-act="editCol" data-k="" title="เพิ่มช่องใหม่" aria-label="เพิ่มช่องใหม่">${ic('plus', 18, 2)}</button></div>`;
+  }).join('')}</div>`;
 }
 function boardTable(scope) {
   const items = boardItems(scope);
@@ -1903,7 +1903,7 @@ function deskToday() {
   ${f || ui.deskQ ? `<div class="fbar">กำลังกรอง: <b>${f ? PRIORITY[f].label : ''}${f && ui.deskQ ? ' · ' : ''}${ui.deskQ ? '“' + esc(ui.deskQ) + '”' : ''}</b><button class="link-btn" data-act="todayFilter" data-k="">ล้าง</button></div>` : ''}
   <div class="dgrid">
     <div class="dmain">
-      <section class="dpanel"><div class="dcard-h"><h2>To-do วันนี้</h2><span class="muted">ลากการ์ดข้ามคอลัมน์เพื่อเปลี่ยนสถานะ</span></div>${boardCards('today')}</section>
+      <section class="dpanel"><div class="dcard-h"><h2>To-do วันนี้</h2><span class="row" style="gap:10px"><span class="muted">ลากการ์ดข้ามคอลัมน์เพื่อเปลี่ยนสถานะ</span><button class="icon-btn sm col-add" data-act="editCol" data-k="" title="เพิ่มช่องใหม่" aria-label="เพิ่มช่องใหม่">${ic('plus', 16, 2.2)}</button></span></div>${boardCards('today')}</section>
       ${deskTable(t)}
     </div>
     <aside class="dside">
@@ -2074,7 +2074,7 @@ function deskProject(id) {
   ${tl}
   <div class="dgrid">
     <div class="dmain">
-      <section class="dpanel"><div class="dcard-h"><h2>งานย่อย <span class="muted" style="font-weight:400">${dn}/${ts.length}</span></h2><span class="muted">ลากการ์ดข้ามคอลัมน์เพื่อเปลี่ยนสถานะ</span></div>${boardCards(id)}</section>
+      <section class="dpanel"><div class="dcard-h"><h2>งานย่อย <span class="muted" style="font-weight:400">${dn}/${ts.length}</span></h2><span class="row" style="gap:10px"><span class="muted">ลากการ์ดข้ามคอลัมน์เพื่อเปลี่ยนสถานะ</span><button class="icon-btn sm col-add" data-act="editCol" data-k="" title="เพิ่มช่องใหม่" aria-label="เพิ่มช่องใหม่">${ic('plus', 16, 2.2)}</button></span></div>${boardCards(id)}</section>
       <section class="dpanel dtable"><div class="dcard-h"><h2>รายการงานย่อย</h2><span class="row" style="gap:12px"><span class="muted">แก้ความสำคัญ วันที่ทำ และกำหนดส่งได้ในตาราง</span>${floatTodos().length ? `<button class="btn-o" data-act="pullTodos" data-id="${id}">${ic('down', 16, 2)}ดึงจาก to-do ลอย <b>${floatTodos().length}</b></button>` : ''}</span></div>
         ${ts.length ? `<div class="trow strow thead"><span></span><span>งาน</span><span>ความสำคัญ</span><span>วันที่ทำ</span><span>กำหนดส่ง</span><span></span></div>` : ''}
         <div class="trows">${rows || '<div class="side-empty">ยังไม่มีงานย่อย พิมพ์ด้านล่างเพื่อเพิ่ม</div>'}</div>

@@ -779,3 +779,5 @@ textarea.input { height: 80px; padding: 12px 16px; resize: none; }
 .bcol-h { white-space: nowrap; gap: 6px; }
 .bcol-name { overflow: hidden; }
 .bcol-name span, .bcol-name { text-overflow: ellipsis; }
+.col-add { width: 32px; height: 32px; border-radius: 50%; background: var(--dark); color: var(--on-dark); border: none; }
+.col-add:hover { opacity: .85; }
