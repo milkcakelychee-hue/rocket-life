@@ -794,6 +794,10 @@ function viewStats() {
 /* ---------- ตั้งค่า ---------- */
 /* มีอะไรใหม่ — ใส่เฉพาะฟีเจอร์/การเปลี่ยนแปลงใหญ่ (ไม่ต้องใส่การแก้คำ/ขนาด/สี) ใหม่สุดอยู่บน */
 const CHANGELOG = [
+  { ver: 'เวอร์ชัน 1.5', date: '30 พ.ย. 2569', items: [
+    'บอร์ดงาน (คอม): เพิ่มช่องใหม่ · กดชื่อช่องเพื่อเปลี่ยนชื่อ สี หรือลบช่อง',
+    'การ์ดและตารางงาน (คอม): เลือกหรือเพิ่มหมวดจาก dropdown ได้ทันที',
+  ] },
   { ver: 'เวอร์ชัน 1.4', date: '27 พ.ย. 2569', items: [
     'โปรเจกต์: ดึง to-do ลอยที่จดไว้เข้ามาเป็นงานย่อยได้',
     'หน้าคอม: ช่องวันที่และความสำคัญในแถวเพิ่มงานมีหัวบอกว่าเป็นช่องอะไร',
@@ -1674,9 +1678,10 @@ var deskMQ = window.matchMedia('(min-width: 1024px)');
 deskMQ.addEventListener('change', () => render());
 
 // คอลัมน์ = สถานะงานย่อย (เก็บใน x.wait: null ต้องทำ · doing · info · review) + เสร็จแล้ว
-function boardCols() {
-  return [['todo', 'ต้องทำ', '#71717A'], ['doing', 'กำลังทำ', '#7C4DCC'], ['info', 'รอข้อมูล', '#E08A1E'], ['review', 'รอตรวจสอบ', '#9A9AA0'], ['done', 'เสร็จแล้ว', '#2E9E4F']];
-}
+// ช่องบนบอร์ด: ต้องทำ / ... / เสร็จแล้ว · ผู้ใช้เปลี่ยนชื่อ สี เพิ่ม ลบ ช่องตรงกลางได้ (เก็บใน db.settings.boardCols)
+function boardColsDefault() { return [['todo', 'ต้องทำ', '#71717A'], ['doing', 'กำลังทำ', '#7C4DCC'], ['info', 'รอข้อมูล', '#E08A1E'], ['review', 'รอตรวจสอบ', '#9A9AA0'], ['done', 'เสร็จแล้ว', '#2E9E4F']]; }
+function boardCols() { var c = db.settings && db.settings.boardCols; return c && c.length ? c : boardColsDefault(); }
+var COL_COLORS = ['#71717A', '#7C4DCC', '#E08A1E', '#9A9AA0', '#2E9E4F', '#D9533B', '#2B7FD9', '#C9A7F5'];
 function colOf(x) { return x.done ? 'done' : (x.wait || 'todo'); }
 function dateOfItem(kind, x) { return kind === 'task' ? (x.plannedFor || x.due || null) : x.date; }
 function itemRef(kind, id) { return byId(kind === 'task' ? 'tasks' : 'todos', id); }
@@ -1696,6 +1701,12 @@ function boardItems(scope) {
   }
   return tasksOf(scope).map((x) => ({ kind: 'task', ref: x }));
 }
+// เลือก / เปลี่ยน / เพิ่มหมวดของงานจาก dropdown (ใช้ในการ์ดและตาราง)
+function catSel(kind, ref) {
+  var cats = allCats(), cur = ref.cat || '';
+  return `<label class="csel ${cur ? 'on' : ''}" title="หมวด">${cats[cur] ? ic(cats[cur].icon, 12, 2) : ic('tags', 12, 2)}<select data-set="cat" data-ref="${kind}:${ref.id}" aria-label="หมวด">
+    <option value="" ${cur ? '' : 'selected'}>ไม่มีหมวด</option>${Object.entries(cats).map(([k, c]) => `<option value="${k}" ${k === cur ? 'selected' : ''}>${esc(c.label)}</option>`).join('')}<option value="__new">+ เพิ่มหมวดใหม่…</option></select></label>`;
+}
 function boardCard({ kind, ref }, showProj) {
   const proj = kind === 'task' ? byId('projects', ref.projectId) : null;
   const pri = ref.priority || proj?.priority || 4; const cat = allCats()[ref.cat];
@@ -1708,16 +1719,19 @@ function boardCard({ kind, ref }, showProj) {
       <span class="t">${esc(ref.title)}</span>
       ${showProj ? `<span class="bproj">${proj ? esc(proj.name) : 'to-do ลอย'}</span>` : ''}
       <span class="bmeta"><span class="${late ? 'late' : ''}">${d ? fmtShort(d) : 'ไม่มีกำหนด'}</span>${tag}
-      ${cat ? `<span class="bcat" title="${esc(cat.label)}">${ic(cat.icon, 12, 2)}</span>` : ''}</span>
-    </button></div>`;
+</span>
+    </button><div class="bfoot">${catSel(kind, ref)}</div></div>`;
 }
 function boardCards(scope) {
   const items = boardItems(scope);
-  return `<div class="bcols">${boardCols().map(([k, l, c]) => {
-    const its = items.filter((it) => colOf(it.ref) === k);
-    return `<div class="bcol" data-drop-col="${k}"><div class="between bcol-h"><span><i style="background:${c}"></i>${l}</span><span class="muted">${its.length}</span></div>
+  const cols = boardCols(), keys = cols.map((c) => c[0]);
+  // งานที่อยู่ในช่องที่ถูกลบไปแล้ว ให้แสดงในช่องแรก
+  const colKey = (x) => { const k = colOf(x); return keys.indexOf(k) > -1 ? k : 'todo'; };
+  return `<div class="bcols" style="grid-template-columns:repeat(${cols.length - 1}, minmax(150px, 1fr)) minmax(130px, .8fr) 36px">${cols.map(([k, l, c]) => {
+    const its = items.filter((it) => colKey(it.ref) === k);
+    return `<div class="bcol" data-drop-col="${k}"><div class="between bcol-h"><button class="bcol-name" data-act="editCol" data-k="${k}" title="แก้ไขช่องนี้"><i style="background:${c}"></i>${esc(l)}${ic('edit', 12, 2)}</button><span class="muted">${its.length}</span></div>
       ${its.map((it) => boardCard(it, scope === 'today')).join('') || '<div class="bempty">ลากมาวางที่นี่</div>'}</div>`;
-  }).join('')}</div>`;
+  }).join('')}<button class="bcol-add" data-act="editCol" data-k="" title="เพิ่มช่องใหม่" aria-label="เพิ่มช่องใหม่">${ic('plus', 18, 2)}</button></div>`;
 }
 function boardTable(scope) {
   const items = boardItems(scope);
@@ -1764,7 +1778,12 @@ document.addEventListener('drop', (e) => {
 document.addEventListener('change', (e) => {
   const s = e.target.closest?.('[data-set]'); if (!s) return;
   const [kind, id] = s.dataset.ref.split(':'); const x = itemRef(kind, id); if (!x) return;
-  if (s.dataset.set === 'col') setCol(x, s.value); else if (s.dataset.set === 'pri') x.priority = Number(s.value); else if (s.dataset.set === 'due') x.due = s.value || null; else setDate(kind, x, s.value);
+  if (s.dataset.set === 'col') setCol(x, s.value); else if (s.dataset.set === 'cat') {
+    if (s.value === '__new') {
+      var name = (prompt('ชื่อหมวดใหม่') || '').trim(); if (!name) { render(); return; }
+      var c = { key: 'c_' + uid(), label: name, icon: 'folder' }; (db.settings.projCats = db.settings.projCats || []).push(c); x.cat = c.key; toast('เพิ่มหมวดแล้ว');
+    } else x.cat = s.value || null;
+  } else if (s.dataset.set === 'pri') x.priority = Number(s.value); else if (s.dataset.set === 'due') x.due = s.value || null; else setDate(kind, x, s.value);
   save(); render();
 });
 Object.assign(ACT, {
@@ -1826,13 +1845,14 @@ function deskTable(t) {
     return head + `<div class="trow"><button class="tick ${x.done ? 'on' : ''}" data-act="toggleItem" data-kind="${it.kind}" data-id="${x.id}" aria-label="ทำเสร็จ"></button>
       <button class="t" data-act="editItem" data-kind="${it.kind}" data-id="${x.id}">${esc(x.title)}</button>
       <span class="muted tproj">${proj ? esc(proj.name) : 'to-do ลอย'}</span>
+      ${catSel(it.kind, x)}
       ${priSel(priOf(it), `data-set="pri" data-ref="${it.kind}:${x.id}"`)}
       <input class="input tsel" type="date" data-set="date" data-ref="${it.kind}:${x.id}" value="${d || ''}"></div>`;
   }).join('');
   return `<section class="dpanel dtable">
     <div class="dcard-h"><h2>งานทั้งหมด</h2><span class="muted">${items.length} งานที่ยังไม่เสร็จ</span></div>
 
-    ${rows ? '<div class="trow thead"><span></span><span>งาน</span><span>โปรเจกต์</span><span>ความสำคัญ</span><span>วันที่ทำ</span></div>' : ''}
+    ${rows ? '<div class="trow thead"><span></span><span>งาน</span><span>โปรเจกต์</span><span>หมวด</span><span>ความสำคัญ</span><span>วันที่ทำ</span></div>' : ''}
     <div class="trows">${rows || '<div class="side-empty">ยังไม่มีงาน</div>'}</div>
     <form class="qadd" id="qadd">${ic('plus', 16, 2.2)}<input name="title" id="qadd-t" placeholder="พิมพ์งานใหม่ แล้วกด Enter" autocomplete="off" aria-label="ชื่องานใหม่">
       ${qf('ความสำคัญ', priSel(4, 'name="priority" aria-label="ความสำคัญ"'))}${qf('วันที่ทำ', `<input class="input tsel" type="date" name="date" value="${ui.qaddDate || t}" aria-label="วันที่ทำ">`)}<button class="btn-d" type="submit">เพิ่ม</button></form></section>`;
@@ -2174,6 +2194,30 @@ Object.assign(ACT, {
     else ACT.calMove(el);
   },
   noop: () => {},
+  editCol: (el) => {
+    var k = el.dataset.k, cols = boardCols(), col = cols.find((c) => c[0] === k), fixed = k === 'todo' || k === 'done';
+    openSheet(col ? 'แก้ไขช่อง' : 'เพิ่มช่องใหม่', `<div class="stack" style="gap:14px" id="col-form" data-k="${k}">
+      ${fieldH('ชื่อช่อง', inputH('colName', col ? col[1] : '', 'text', 'เช่น รอส่งงาน, รอกราฟิก'))}
+      <div class="field"><span class="label">สี</span>${swatchH('colColor', COL_COLORS, col ? col[2] : '#2B7FD9', (c) => `<span style="width:20px;height:20px;border-radius:50%;background:${c}"></span>`)}</div>
+      <button class="btn" data-act="saveCol">${col ? 'บันทึก' : 'เพิ่มช่องนี้'}</button>
+      ${col && !fixed ? `<button class="btn ghost" style="color:var(--warn-ink)" data-act="delCol" data-k="${k}">ลบช่องนี้ (งานในช่องจะย้ายไป "${esc(cols[0][1])}")</button>` : ''}
+      ${fixed ? '<div class="muted" style="font-size:12px">ช่องแรกและช่องสุดท้ายเปลี่ยนชื่อและสีได้ แต่ลบไม่ได้</div>' : ''}</div>`, bindOpts);
+    setTimeout(() => { var i = $('.sheet [name=colName]'); if (i) i.focus(); }, 50);
+  },
+  saveCol: () => {
+    var sh = $('.sheet'), f = $('#col-form', sh), k = f.dataset.k, name = $('[name=colName]', sh).value.trim(), color = $('[name=colColor]', sh).value || '#2B7FD9';
+    if (!name) { toast('ตั้งชื่อช่องก่อนนะ'); return; }
+    var cols = boardCols().map((c) => c.slice());
+    if (k) cols = cols.map((c) => c[0] === k ? [k, name, color] : c);
+    else cols.splice(cols.length - 1, 0, ['c_' + uid(), name, color]);
+    db.settings.boardCols = cols; save(); closeSheet(); render(); toast(k ? 'บันทึกแล้ว' : 'เพิ่มช่องแล้ว');
+  },
+  delCol: (el) => {
+    var k = el.dataset.k; if (!confirm('ลบช่องนี้? งานในช่องจะย้ายไปช่องแรก')) return;
+    db.settings.boardCols = boardCols().filter((c) => c[0] !== k);
+    db.tasks.forEach((x) => { if (x.wait === k) x.wait = null; }); db.todos.forEach((x) => { if (x.wait === k) x.wait = null; });
+    save(); closeSheet(); render(); toast('ลบช่องแล้ว');
+  },
   provToggle: () => { ui.provOpen = !ui.provOpen; render(); },
   goHash: (el) => { location.hash = el.dataset.href; },
 });

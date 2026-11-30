@@ -393,7 +393,7 @@ textarea.input { height: 80px; padding: 12px 16px; resize: none; }
   .qadd > input[name=title] { flex: 1; min-width: 0; border: none; background: none; outline: none; font: inherit; font-size: 14px; color: var(--ink); }
   .qadd .tsel { width: auto; }
   .qadd .btn-d { height: 34px; }
-  .trow { display: grid; grid-template-columns: 28px minmax(0, 2.4fr) minmax(0, 1.2fr) 150px 140px; gap: 10px; align-items: center; padding: 6px 4px; border-top: 1px solid var(--line); font-size: 14px; }
+  .trow { display: grid; grid-template-columns: 28px minmax(0, 2.4fr) minmax(0, 1.1fr) 150px 150px 140px; gap: 10px; align-items: center; padding: 6px 4px; border-top: 1px solid var(--line); font-size: 14px; }
   .trow .t { text-align: left; background: none; border: none; padding: 0; color: inherit; font: inherit; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .trow .tick { width: 22px; height: 22px; }
   .tproj { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -759,3 +759,23 @@ textarea.input { height: 80px; padding: 12px 16px; resize: none; }
 .qf { position: relative; display: flex; }
 .qf > span { position: absolute; top: -27px; left: 6px; font-size: 12px; color: var(--ink-3); white-space: nowrap; line-height: 1.2; }
 .trow.thead { border-top: none; font-size: 12px; color: var(--ink-3); padding-top: 8px; }
+/* dropdown หมวดในการ์ด / ตาราง */
+.csel { position: relative; display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 8px; border-radius: 8px; border: 1px dashed var(--line-2); color: var(--ink-3); font-size: 12px; max-width: 100%; cursor: pointer; }
+.csel.on { border-style: solid; border-color: transparent; background: var(--purple-soft); color: var(--purple-ink); }
+.csel svg { flex: none; }
+.csel select { appearance: none; -webkit-appearance: none; border: none; background: none; font: inherit; color: inherit; padding: 0; min-width: 0; max-width: 100%; cursor: pointer; outline: none; text-overflow: ellipsis; }
+.csel:focus-within { box-shadow: 0 0 0 2px var(--purple); }
+.bfoot { padding: 0 12px 10px; margin-top: -4px; }
+.trow .csel { height: 34px; padding: 0 10px; border-radius: 10px; }
+.csel::after { content: ''; flex: none; width: 12px; height: 12px; background: var(--chev) center / 12px no-repeat; opacity: .55; }
+/* ชื่อช่องบนบอร์ด กดเพื่อแก้ไข · ปุ่มเพิ่มช่อง */
+.bcol-name { display: inline-flex; align-items: center; gap: 6px; padding: 0; border: none; background: none; font: inherit; font-weight: 600; font-size: 13px; color: inherit; cursor: pointer; min-width: 0; text-align: left; }
+.bcol-name i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.bcol-name svg { opacity: 0; color: var(--ink-3); flex: none; transition: opacity .15s; }
+.bcol-name:hover svg, .bcol-name:focus-visible svg { opacity: 1; }
+.bcol-add { align-self: stretch; min-height: 160px; border: 1.5px dashed var(--line-2); border-radius: 14px; background: none; color: var(--ink-3); display: flex; align-items: flex-start; justify-content: center; padding-top: 12px; cursor: pointer; }
+.bcol-add:hover { color: var(--ink); border-color: var(--ink-3); }
+.bcols { overflow-x: auto; padding-bottom: 6px; scrollbar-width: thin; }
+.bcol-h { white-space: nowrap; gap: 6px; }
+.bcol-name { overflow: hidden; }
+.bcol-name span, .bcol-name { text-overflow: ellipsis; }
