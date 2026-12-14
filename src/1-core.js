@@ -101,6 +101,10 @@ const PRIORITY = {
   3: { label: 'ไม่สำคัญ · ด่วน', icon: 'clock', cls: 'p3' },
   4: { label: 'ไม่สำคัญ · ไม่ด่วน', icon: 'minus', cls: 'p4' },
 };
+// งานฝั่งไหน: Rocket (ม่วง) หรือ Justpow (เหลือง) · งานที่ยังไม่ระบุ = ไม่แสดงป้าย
+const SIDES = { rocket: { label: 'Rocket', bg: '#E9DDFB', ink: '#6B3FB0', dot: '#C9A7F5' }, justpow: { label: 'Justpow', bg: '#FFF1BF', ink: '#7A5A00', dot: '#F2C230' } };
+const sideOf = (x) => (x && SIDES[x.side] ? x.side : '');
+const sideTag = (x) => { const s = SIDES[sideOf(x)]; if (!s) return ''; return `<span class="side-tag" style="background:${s.bg};color:${s.ink}"><i style="background:${s.dot}"></i>${s.label}</span>`; };
 const CATEGORIES = { infographic: { label: 'อินโฟกราฟิก', icon: 'infographic' }, article: { label: 'บทความ', icon: 'article' } };
 // หมวดโปรเจกต์ = หมวดตั้งต้น + ที่ผู้ใช้เพิ่มเอง (db.settings.projCats: [{ key, label, icon }])
 const allCats = () => ({ ...CATEGORIES, ...Object.fromEntries((db.settings.projCats || []).map((c) => [c.key, c])) });

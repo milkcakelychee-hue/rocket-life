@@ -45,6 +45,7 @@ function boardCard({ kind, ref }, showProj) {
   return `<div class="bcard ${tone}" draggable="true" data-drag="${kind}:${ref.id}">
     <button class="grow" data-act="editItem" data-kind="${kind}" data-id="${ref.id}">
       <span class="t">${esc(ref.title)}</span>
+      <span class="bside">${sideTag(ref)}</span>
       ${showProj ? `<span class="bproj">${proj ? esc(proj.name) : 'to-do ลอย'}</span>` : ''}
       <span class="bmeta"><span class="${late ? 'late' : ''}">${d ? fmtShort(d) : 'ไม่มีกำหนด'}</span>${tag}
 </span>
@@ -171,7 +172,7 @@ function deskTable(t) {
     var head = '';
     if (d !== last) { last = d; head = `<div class="trow tday ${d < t ? 'late' : ''}">${d < t ? 'ค้างจาก ' + fmtShort(d) : d === t ? 'วันนี้ · ' + fmtShort(d) : TH_DAY[dateOf(d).getDay()] + ' ' + fmtShort(d)}</div>`; }
     return head + `<div class="trow"><button class="tick ${x.done ? 'on' : ''}" data-act="toggleItem" data-kind="${it.kind}" data-id="${x.id}" aria-label="ทำเสร็จ"></button>
-      <button class="t" data-act="editItem" data-kind="${it.kind}" data-id="${x.id}">${esc(x.title)}</button>
+      <button class="t" data-act="editItem" data-kind="${it.kind}" data-id="${x.id}">${sideTag(x)} ${esc(x.title)}</button>
       <span class="muted tproj">${proj ? esc(proj.name) : 'to-do ลอย'}</span>
       ${catSel(it.kind, x)}
       ${priSel(priOf(it), `data-set="pri" data-ref="${it.kind}:${x.id}"`)}
@@ -183,9 +184,11 @@ function deskTable(t) {
     ${rows ? '<div class="trow thead"><span></span><span>งาน</span><span>โปรเจกต์</span><span>หมวด</span><span>ความสำคัญ</span><span>วันที่ทำ</span></div>' : ''}
     <div class="trows">${rows || '<div class="side-empty">ยังไม่มีงาน</div>'}</div>
     <form class="qadd" id="qadd">${ic('plus', 16, 2.2)}<input name="title" id="qadd-t" placeholder="พิมพ์งานใหม่ แล้วกด Enter" autocomplete="off" aria-label="ชื่องานใหม่">
-      ${qf('ความสำคัญ', priSel(4, 'name="priority" aria-label="ความสำคัญ"'))}${qf('วันที่ทำ', `<input class="input tsel" type="date" name="date" value="${ui.qaddDate || t}" aria-label="วันที่ทำ">`)}<button class="btn-d" type="submit">เพิ่ม</button></form></section>`;
+      ${qf('ความสำคัญ', priSel(4, 'name="priority" aria-label="ความสำคัญ"'))}${qf('วันที่ทำ', `<input class="input tsel" type="date" name="date" value="${ui.qaddDate || t}" aria-label="วันที่ทำ">`)}${qf('ฝั่ง', sideSelQ())}<button class="btn-d" type="submit">เพิ่ม</button></form></section>`;
 }
 // กล่องในแถวเพิ่มงาน มีหัวเล็ก ๆ บอกว่าเป็นช่องอะไร
+// เลือกฝั่งงานในแถวเพิ่มงาน · จำค่าล่าสุดที่เลือกไว้
+function sideSelQ() { var cur = ui.qSide || ''; return `<select class="input tsel qside" name="side" aria-label="งานฝั่งไหน"><option value="" ${cur ? '' : 'selected'}>ไม่ระบุฝั่ง</option>${Object.entries(SIDES).map(([k, x]) => `<option value="${k}" ${cur === k ? 'selected' : ''}>${x.label}</option>`).join('')}</select>`; }
 function qf(label, inner) { return `<label class="qf"><span>${label}</span>${inner}</label>`; }
 function deskQReset() { var r = (location.hash || '#/today').split('/')[1] || 'today'; if (ui.qRoute !== r) { ui.deskQ = ''; ui.qRoute = r; } }
 function deskToday() {
@@ -249,7 +252,7 @@ document.addEventListener('submit', (e) => {
   if (e.target.id !== 'qadd') return;
   e.preventDefault(); var fd = new FormData(e.target); var title = String(fd.get('title') || '').trim(); if (!title) return;
   ui.qaddDate = fd.get('date') || today();
-  db.todos.push({ id: uid(), title: title, priority: Number(fd.get('priority')) || 4, date: ui.qaddDate, done: false, hold: false, cat: null });
+  db.todos.push({ id: uid(), title: title, priority: Number(fd.get('priority')) || 4, date: ui.qaddDate, done: false, hold: false, cat: null, side: (ui.qSide = fd.get('side') || '') || null });
   save(); render(); var i = $('#qadd-t'); if (i) i.focus();
 });
 document.addEventListener('input', (e) => {
@@ -407,7 +410,7 @@ function deskProject(id) {
         ${ts.length ? `<div class="trow strow thead"><span></span><span>งาน</span><span>ความสำคัญ</span><span>วันที่ทำ</span><span>กำหนดส่ง</span><span></span></div>` : ''}
         <div class="trows">${rows || '<div class="side-empty">ยังไม่มีงานย่อย พิมพ์ด้านล่างเพื่อเพิ่ม</div>'}</div>
         <form class="qadd" id="tadd" data-pid="${id}">${ic('plus', 16, 2.2)}<input name="title" id="tadd-t" placeholder="พิมพ์งานย่อยใหม่ แล้วกด Enter" autocomplete="off" aria-label="ชื่องานย่อยใหม่">
-          ${qf('ความสำคัญ', priSel(p.priority || 4, 'name="priority" aria-label="ความสำคัญ"'))}${qf('วันที่ทำ', '<input class="input tsel" type="date" name="plannedFor" aria-label="วันที่ทำ">')}${qf('กำหนดส่ง', '<input class="input tsel" type="date" name="due" aria-label="กำหนดส่ง">')}<button class="btn-d" type="submit">เพิ่ม</button></form></section>
+          ${qf('ความสำคัญ', priSel(p.priority || 4, 'name="priority" aria-label="ความสำคัญ"'))}${qf('วันที่ทำ', '<input class="input tsel" type="date" name="plannedFor" aria-label="วันที่ทำ">')}${qf('กำหนดส่ง', '<input class="input tsel" type="date" name="due" aria-label="กำหนดส่ง">')}${qf('ฝั่ง', sideSelQ())}<button class="btn-d" type="submit">เพิ่ม</button></form></section>
     </div>
     <aside class="dside">
       <section class="dcard"><div class="dcard-h"><h2>รายละเอียด</h2></div>
@@ -420,7 +423,7 @@ function deskProject(id) {
 document.addEventListener('submit', (e) => {
   if (e.target.id !== 'tadd') return;
   e.preventDefault(); var pid = e.target.dataset.pid, fd = new FormData(e.target), title = String(fd.get('title') || '').trim(); if (!title) return;
-  db.tasks.push({ id: uid(), projectId: pid, title: title, done: false, wait: null, order: tasksOf(pid).length, priority: Number(fd.get('priority')) || null, plannedFor: fd.get('plannedFor') || null, due: fd.get('due') || null });
+  db.tasks.push({ id: uid(), projectId: pid, title: title, side: (ui.qSide = fd.get('side') || '') || null, done: false, wait: null, order: tasksOf(pid).length, priority: Number(fd.get('priority')) || null, plannedFor: fd.get('plannedFor') || null, due: fd.get('due') || null });
   save(); render(); var i = $('#tadd-t'); if (i) i.focus();
 });
 /* ---------- ปฏิทินบนคอม: เดือน / สัปดาห์ + แผงวันที่เลือก ---------- */
@@ -504,13 +507,14 @@ function calDay(s, t) {
         <div class="cday-list">${rows || '<div class="side-empty">ไม่มีนัดหรือกำหนดส่ง</div>'}</div></div>
       <div class="cday-col"><div class="cday-ch"><h3>To-do <em>${dn}/${its.length}</em></h3></div>
         <div class="cday-list">${todos || '<div class="side-empty">ยังไม่มี to-do</div>'}</div>
-        <form class="qadd" id="cadd" data-k="${s}">${ic('plus', 16, 2.2)}<input name="title" id="cadd-t" placeholder="เพิ่ม to-do วันนี้ แล้วกด Enter" autocomplete="off" aria-label="เพิ่ม to-do"><button class="btn-d" type="submit">เพิ่ม</button></form></div>
+        <form class="qadd" id="cadd" data-k="${s}">${ic('plus', 16, 2.2)}<input name="title" id="cadd-t" placeholder="เพิ่ม to-do วันนี้ แล้วกด Enter" autocomplete="off" aria-label="เพิ่ม to-do">${sideSelQ()}<button class="btn-d" type="submit">เพิ่ม</button></form></div>
     </div></section>`;
 }
 document.addEventListener('submit', (e) => {
   if (e.target.id !== 'cadd') return;
   e.preventDefault(); var title = String(new FormData(e.target).get('title') || '').trim(); if (!title) return;
-  db.todos.push({ id: uid(), title: title, priority: 4, date: e.target.dataset.k, done: false, hold: false, cat: null });
+  var cside = new FormData(e.target).get('side') || ''; ui.qSide = cside;
+  db.todos.push({ id: uid(), title: title, priority: 4, date: e.target.dataset.k, done: false, hold: false, cat: null, side: cside || null });
   save(); render(); var i = $('#cadd-t'); if (i) i.focus();
 });
 Object.assign(ACT, {

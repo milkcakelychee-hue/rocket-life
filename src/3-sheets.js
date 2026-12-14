@@ -105,10 +105,12 @@ function sheetPick() {
     sh._sel = sel;
   });
 }
+const sideH = (x) => `<div class="field"><span class="label">งานฝั่งไหน</span>${optTiles('side', [['', 'ไม่ระบุ', '', '']].concat(Object.entries(SIDES).map(([k, s]) => [k, `<i class="side-dot" style="background:${s.dot}"></i>${s.label}`, '', s.bg])), sideOf(x), 3)}</div>`;
 function sheetTodo(id) {
   const x = id ? byId('todos', id) : null;
   openSheet(x ? 'แก้ไข to-do' : 'to-do ลอย', `<form class="stack" style="gap:16px" data-form="todo" data-id="${id || ''}">
     ${fieldH('ชื่องาน', inputH('title', x?.title || '', 'text', 'ต้องทำอะไร'))}
+    ${sideH(x)}
     <div class="field"><span class="label">ความสำคัญ</span>${optTiles('priority', Object.entries(PRIORITY).map(([k, v]) => [k, v.label, v.icon]), x?.priority || 4)}</div>
     ${todoCatH(x?.cat)}
     <div class="field"><span class="label">ผูกโปรเจกต์ (ถ้ามี)</span><select class="input" name="projectId"><option value="">— ไม่ผูกโปรเจกต์ —</option>${db.projects.filter((p) => !['done', 'archived'].includes(p.status)).map((p) => `<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select>
@@ -128,6 +130,7 @@ function sheetTask(id) {
     ${fieldH('ชื่องาน', inputH('title', x.title))}
     <div class="field"><span class="label">โปรเจกต์</span><div class="input row" style="background:var(--bg)">${esc(p?.name || '-')}</div></div>
     <div class="field"><span class="label">ความสำคัญ</span>${optTiles('priority', Object.entries(PRIORITY).map(([k, v]) => [k, v.label, v.icon]), x.priority || p?.priority || 4)}</div>
+    ${sideH(x)}
     ${todoCatH(x.cat)}
     <div class="grid2">${fieldH('วันที่ทำ', inputH('plannedFor', x.plannedFor || '', 'date'))}${fieldH('กำหนดส่ง', inputH('due', x.due || '', 'date'))}</div>
     ${linkH(x.link)}
@@ -471,7 +474,7 @@ const FORM = {
   },
   checkout: (f, v) => { const l = logOf(today()); Object.assign(l, { in: v.in, out: v.out, mood: v.mood === '' ? null : Number(v.mood), note: v.note }); toast('เลิกงานแล้ว พักผ่อนให้เต็มที่นะ'); },
   todo: (f, v) => {
-    const id = f.dataset.id; const data = { title: v.title.trim(), priority: Number(v.priority), date: v.date || today(), due: v.due || null, link: (v.link || '').trim(), note: v.note, cat: v.cat || null, hold: false };
+    const id = f.dataset.id; const data = { title: v.title.trim(), priority: Number(v.priority), date: v.date || today(), due: v.due || null, link: (v.link || '').trim(), note: v.note, cat: v.cat || null, side: v.side || null, hold: false };
     if (!data.title) return false;
     if (v.npOn) {
       if (!(v.npName || '').trim()) { toast('ตั้งชื่อโปรเจกต์ใหม่ก่อนนะ'); return 'keep'; }
@@ -482,13 +485,13 @@ const FORM = {
     // ผูกโปรเจกต์ = ย้ายไปเป็นงานย่อยของโปรเจกต์นั้น (ยังอยู่ใน to-do วันที่เลือก)
     if (v.projectId) {
       const old = id && byId('todos', id);
-      db.tasks.push({ id: id || uid(), projectId: v.projectId, title: data.title, priority: data.priority, cat: data.cat, note: data.note, due: data.due, link: data.link, done: !!old?.done, doneAt: old?.doneAt || null, order: tasksOf(v.projectId).length, plannedFor: data.date });
+      db.tasks.push({ id: id || uid(), projectId: v.projectId, title: data.title, priority: data.priority, cat: data.cat, side: data.side, note: data.note, due: data.due, link: data.link, done: !!old?.done, doneAt: old?.doneAt || null, order: tasksOf(v.projectId).length, plannedFor: data.date });
       if (id) db.todos = db.todos.filter((y) => y.id !== id);
       return;
     }
     if (id) Object.assign(byId('todos', id), data); else db.todos.push({ id: uid(), done: false, ...data });
   },
-  task: (f, v) => { Object.assign(byId('tasks', f.dataset.id), { title: v.title.trim(), priority: Number(v.priority), plannedFor: v.plannedFor || null, due: v.due || null, link: (v.link || '').trim(), note: v.note, cat: v.cat || null }); },
+  task: (f, v) => { Object.assign(byId('tasks', f.dataset.id), { title: v.title.trim(), priority: Number(v.priority), plannedFor: v.plannedFor || null, due: v.due || null, link: (v.link || '').trim(), note: v.note, cat: v.cat || null, side: v.side || null }); },
   addTask: (f, v) => {
     const title = (v.title || '').trim(); if (!title) return false;
     db.tasks.push({ id: uid(), projectId: f.dataset.id, title, done: false, order: tasksOf(f.dataset.id).length, plannedFor: null });

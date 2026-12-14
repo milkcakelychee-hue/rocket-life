@@ -182,6 +182,10 @@ const PRIORITY = {
   3: { label: 'ไม่สำคัญ · ด่วน', icon: 'clock', cls: 'p3' },
   4: { label: 'ไม่สำคัญ · ไม่ด่วน', icon: 'minus', cls: 'p4' },
 };
+// งานฝั่งไหน: Rocket (ม่วง) หรือ Justpow (เหลือง) · งานที่ยังไม่ระบุ = ไม่แสดงป้าย
+const SIDES = { rocket: { label: 'Rocket', bg: '#E9DDFB', ink: '#6B3FB0', dot: '#C9A7F5' }, justpow: { label: 'Justpow', bg: '#FFF1BF', ink: '#7A5A00', dot: '#F2C230' } };
+const sideOf = (x) => (x && SIDES[x.side] ? x.side : '');
+const sideTag = (x) => { const s = SIDES[sideOf(x)]; if (!s) return ''; return `<span class="side-tag" style="background:${s.bg};color:${s.ink}"><i style="background:${s.dot}"></i>${s.label}</span>`; };
 const CATEGORIES = { infographic: { label: 'อินโฟกราฟิก', icon: 'infographic' }, article: { label: 'บทความ', icon: 'article' } };
 // หมวดโปรเจกต์ = หมวดตั้งต้น + ที่ผู้ใช้เพิ่มเอง (db.settings.projCats: [{ key, label, icon }])
 const allCats = () => ({ ...CATEGORIES, ...Object.fromEntries((db.settings.projCats || []).map((c) => [c.key, c])) });
@@ -438,7 +442,7 @@ function todoRow({ kind, ref }) {
     ${tick}
     <button class="grow" data-act="editItem" data-kind="${kind}" data-id="${ref.id}">
       <span class="t">${esc(ref.title)}</span>
-      <span class="meta">${allCats()[ref.cat] ? `<span class="chip p2">${ic(allCats()[ref.cat].icon, 12, 2)}${esc(allCats()[ref.cat].label)}</span>` : ''}${kind === 'task' && !ref.done && WAIT[ref.wait] ? `<span class="chip ${WAIT[ref.wait].cls}">${ic(WAIT[ref.wait].icon, 12, 2.2)}${WAIT[ref.wait].label}</span>` : ''}${priChip(pri)}<span class="muted" style="font-size:12px">${proj ? esc(proj.name) : 'to-do ลอย'}${ref.movedFrom ? ' · เลื่อนมาจาก ' + fmtShort(ref.movedFrom) : ''}</span>
+      <span class="meta">${sideTag(ref)}${allCats()[ref.cat] ? `<span class="chip p2">${ic(allCats()[ref.cat].icon, 12, 2)}${esc(allCats()[ref.cat].label)}</span>` : ''}${kind === 'task' && !ref.done && WAIT[ref.wait] ? `<span class="chip ${WAIT[ref.wait].cls}">${ic(WAIT[ref.wait].icon, 12, 2.2)}${WAIT[ref.wait].label}</span>` : ''}${priChip(pri)}<span class="muted" style="font-size:12px">${proj ? esc(proj.name) : 'to-do ลอย'}${ref.movedFrom ? ' · เลื่อนมาจาก ' + fmtShort(ref.movedFrom) : ''}</span>
       ${due ? `<span class="due-tag">${ic('warn', 12, 2.2)}ใกล้กำหนดส่ง</span>` : ''}</span>
     </button>
     ${kind === 'task' && !ref.done ? `<button class="icon-btn sm" data-act="taskWait" data-id="${ref.id}" aria-label="เปลี่ยนสถานะ">${ic('more', 18, 3)}</button>` : ''}
@@ -794,6 +798,9 @@ function viewStats() {
 /* ---------- ตั้งค่า ---------- */
 /* มีอะไรใหม่ — ใส่เฉพาะฟีเจอร์/การเปลี่ยนแปลงใหญ่ (ไม่ต้องใส่การแก้คำ/ขนาด/สี) ใหม่สุดอยู่บน */
 const CHANGELOG = [
+  { ver: 'เวอร์ชัน 1.6', date: '14 ธ.ค. 2569', items: [
+    'to-do: เลือกได้ว่าเป็นงานฝั่ง Rocket (ม่วง) หรือ Justpow (เหลือง) มีป้ายสีบนการ์ด · เลือกได้ในช่องเพิ่มงานด่วนบนคอมด้วย',
+  ] },
   { ver: 'เวอร์ชัน 1.5', date: '30 พ.ย. 2569', items: [
     'บอร์ดงาน (คอม): เพิ่มช่องใหม่ · กดชื่อช่องเพื่อเปลี่ยนชื่อ สี หรือลบช่อง',
     'การ์ดและตารางงาน (คอม): เลือกหรือเพิ่มหมวดจาก dropdown ได้ทันที',
@@ -981,10 +988,12 @@ function sheetPick() {
     sh._sel = sel;
   });
 }
+const sideH = (x) => `<div class="field"><span class="label">งานฝั่งไหน</span>${optTiles('side', [['', 'ไม่ระบุ', '', '']].concat(Object.entries(SIDES).map(([k, s]) => [k, `<i class="side-dot" style="background:${s.dot}"></i>${s.label}`, '', s.bg])), sideOf(x), 3)}</div>`;
 function sheetTodo(id) {
   const x = id ? byId('todos', id) : null;
   openSheet(x ? 'แก้ไข to-do' : 'to-do ลอย', `<form class="stack" style="gap:16px" data-form="todo" data-id="${id || ''}">
     ${fieldH('ชื่องาน', inputH('title', x?.title || '', 'text', 'ต้องทำอะไร'))}
+    ${sideH(x)}
     <div class="field"><span class="label">ความสำคัญ</span>${optTiles('priority', Object.entries(PRIORITY).map(([k, v]) => [k, v.label, v.icon]), x?.priority || 4)}</div>
     ${todoCatH(x?.cat)}
     <div class="field"><span class="label">ผูกโปรเจกต์ (ถ้ามี)</span><select class="input" name="projectId"><option value="">— ไม่ผูกโปรเจกต์ —</option>${db.projects.filter((p) => !['done', 'archived'].includes(p.status)).map((p) => `<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select>
@@ -1004,6 +1013,7 @@ function sheetTask(id) {
     ${fieldH('ชื่องาน', inputH('title', x.title))}
     <div class="field"><span class="label">โปรเจกต์</span><div class="input row" style="background:var(--bg)">${esc(p?.name || '-')}</div></div>
     <div class="field"><span class="label">ความสำคัญ</span>${optTiles('priority', Object.entries(PRIORITY).map(([k, v]) => [k, v.label, v.icon]), x.priority || p?.priority || 4)}</div>
+    ${sideH(x)}
     ${todoCatH(x.cat)}
     <div class="grid2">${fieldH('วันที่ทำ', inputH('plannedFor', x.plannedFor || '', 'date'))}${fieldH('กำหนดส่ง', inputH('due', x.due || '', 'date'))}</div>
     ${linkH(x.link)}
@@ -1347,7 +1357,7 @@ const FORM = {
   },
   checkout: (f, v) => { const l = logOf(today()); Object.assign(l, { in: v.in, out: v.out, mood: v.mood === '' ? null : Number(v.mood), note: v.note }); toast('เลิกงานแล้ว พักผ่อนให้เต็มที่นะ'); },
   todo: (f, v) => {
-    const id = f.dataset.id; const data = { title: v.title.trim(), priority: Number(v.priority), date: v.date || today(), due: v.due || null, link: (v.link || '').trim(), note: v.note, cat: v.cat || null, hold: false };
+    const id = f.dataset.id; const data = { title: v.title.trim(), priority: Number(v.priority), date: v.date || today(), due: v.due || null, link: (v.link || '').trim(), note: v.note, cat: v.cat || null, side: v.side || null, hold: false };
     if (!data.title) return false;
     if (v.npOn) {
       if (!(v.npName || '').trim()) { toast('ตั้งชื่อโปรเจกต์ใหม่ก่อนนะ'); return 'keep'; }
@@ -1358,13 +1368,13 @@ const FORM = {
     // ผูกโปรเจกต์ = ย้ายไปเป็นงานย่อยของโปรเจกต์นั้น (ยังอยู่ใน to-do วันที่เลือก)
     if (v.projectId) {
       const old = id && byId('todos', id);
-      db.tasks.push({ id: id || uid(), projectId: v.projectId, title: data.title, priority: data.priority, cat: data.cat, note: data.note, due: data.due, link: data.link, done: !!old?.done, doneAt: old?.doneAt || null, order: tasksOf(v.projectId).length, plannedFor: data.date });
+      db.tasks.push({ id: id || uid(), projectId: v.projectId, title: data.title, priority: data.priority, cat: data.cat, side: data.side, note: data.note, due: data.due, link: data.link, done: !!old?.done, doneAt: old?.doneAt || null, order: tasksOf(v.projectId).length, plannedFor: data.date });
       if (id) db.todos = db.todos.filter((y) => y.id !== id);
       return;
     }
     if (id) Object.assign(byId('todos', id), data); else db.todos.push({ id: uid(), done: false, ...data });
   },
-  task: (f, v) => { Object.assign(byId('tasks', f.dataset.id), { title: v.title.trim(), priority: Number(v.priority), plannedFor: v.plannedFor || null, due: v.due || null, link: (v.link || '').trim(), note: v.note, cat: v.cat || null }); },
+  task: (f, v) => { Object.assign(byId('tasks', f.dataset.id), { title: v.title.trim(), priority: Number(v.priority), plannedFor: v.plannedFor || null, due: v.due || null, link: (v.link || '').trim(), note: v.note, cat: v.cat || null, side: v.side || null }); },
   addTask: (f, v) => {
     const title = (v.title || '').trim(); if (!title) return false;
     db.tasks.push({ id: uid(), projectId: f.dataset.id, title, done: false, order: tasksOf(f.dataset.id).length, plannedFor: null });
@@ -1717,6 +1727,7 @@ function boardCard({ kind, ref }, showProj) {
   return `<div class="bcard ${tone}" draggable="true" data-drag="${kind}:${ref.id}">
     <button class="grow" data-act="editItem" data-kind="${kind}" data-id="${ref.id}">
       <span class="t">${esc(ref.title)}</span>
+      <span class="bside">${sideTag(ref)}</span>
       ${showProj ? `<span class="bproj">${proj ? esc(proj.name) : 'to-do ลอย'}</span>` : ''}
       <span class="bmeta"><span class="${late ? 'late' : ''}">${d ? fmtShort(d) : 'ไม่มีกำหนด'}</span>${tag}
 </span>
@@ -1843,7 +1854,7 @@ function deskTable(t) {
     var head = '';
     if (d !== last) { last = d; head = `<div class="trow tday ${d < t ? 'late' : ''}">${d < t ? 'ค้างจาก ' + fmtShort(d) : d === t ? 'วันนี้ · ' + fmtShort(d) : TH_DAY[dateOf(d).getDay()] + ' ' + fmtShort(d)}</div>`; }
     return head + `<div class="trow"><button class="tick ${x.done ? 'on' : ''}" data-act="toggleItem" data-kind="${it.kind}" data-id="${x.id}" aria-label="ทำเสร็จ"></button>
-      <button class="t" data-act="editItem" data-kind="${it.kind}" data-id="${x.id}">${esc(x.title)}</button>
+      <button class="t" data-act="editItem" data-kind="${it.kind}" data-id="${x.id}">${sideTag(x)} ${esc(x.title)}</button>
       <span class="muted tproj">${proj ? esc(proj.name) : 'to-do ลอย'}</span>
       ${catSel(it.kind, x)}
       ${priSel(priOf(it), `data-set="pri" data-ref="${it.kind}:${x.id}"`)}
@@ -1855,9 +1866,11 @@ function deskTable(t) {
     ${rows ? '<div class="trow thead"><span></span><span>งาน</span><span>โปรเจกต์</span><span>หมวด</span><span>ความสำคัญ</span><span>วันที่ทำ</span></div>' : ''}
     <div class="trows">${rows || '<div class="side-empty">ยังไม่มีงาน</div>'}</div>
     <form class="qadd" id="qadd">${ic('plus', 16, 2.2)}<input name="title" id="qadd-t" placeholder="พิมพ์งานใหม่ แล้วกด Enter" autocomplete="off" aria-label="ชื่องานใหม่">
-      ${qf('ความสำคัญ', priSel(4, 'name="priority" aria-label="ความสำคัญ"'))}${qf('วันที่ทำ', `<input class="input tsel" type="date" name="date" value="${ui.qaddDate || t}" aria-label="วันที่ทำ">`)}<button class="btn-d" type="submit">เพิ่ม</button></form></section>`;
+      ${qf('ความสำคัญ', priSel(4, 'name="priority" aria-label="ความสำคัญ"'))}${qf('วันที่ทำ', `<input class="input tsel" type="date" name="date" value="${ui.qaddDate || t}" aria-label="วันที่ทำ">`)}${qf('ฝั่ง', sideSelQ())}<button class="btn-d" type="submit">เพิ่ม</button></form></section>`;
 }
 // กล่องในแถวเพิ่มงาน มีหัวเล็ก ๆ บอกว่าเป็นช่องอะไร
+// เลือกฝั่งงานในแถวเพิ่มงาน · จำค่าล่าสุดที่เลือกไว้
+function sideSelQ() { var cur = ui.qSide || ''; return `<select class="input tsel qside" name="side" aria-label="งานฝั่งไหน"><option value="" ${cur ? '' : 'selected'}>ไม่ระบุฝั่ง</option>${Object.entries(SIDES).map(([k, x]) => `<option value="${k}" ${cur === k ? 'selected' : ''}>${x.label}</option>`).join('')}</select>`; }
 function qf(label, inner) { return `<label class="qf"><span>${label}</span>${inner}</label>`; }
 function deskQReset() { var r = (location.hash || '#/today').split('/')[1] || 'today'; if (ui.qRoute !== r) { ui.deskQ = ''; ui.qRoute = r; } }
 function deskToday() {
@@ -1921,7 +1934,7 @@ document.addEventListener('submit', (e) => {
   if (e.target.id !== 'qadd') return;
   e.preventDefault(); var fd = new FormData(e.target); var title = String(fd.get('title') || '').trim(); if (!title) return;
   ui.qaddDate = fd.get('date') || today();
-  db.todos.push({ id: uid(), title: title, priority: Number(fd.get('priority')) || 4, date: ui.qaddDate, done: false, hold: false, cat: null });
+  db.todos.push({ id: uid(), title: title, priority: Number(fd.get('priority')) || 4, date: ui.qaddDate, done: false, hold: false, cat: null, side: (ui.qSide = fd.get('side') || '') || null });
   save(); render(); var i = $('#qadd-t'); if (i) i.focus();
 });
 document.addEventListener('input', (e) => {
@@ -2079,7 +2092,7 @@ function deskProject(id) {
         ${ts.length ? `<div class="trow strow thead"><span></span><span>งาน</span><span>ความสำคัญ</span><span>วันที่ทำ</span><span>กำหนดส่ง</span><span></span></div>` : ''}
         <div class="trows">${rows || '<div class="side-empty">ยังไม่มีงานย่อย พิมพ์ด้านล่างเพื่อเพิ่ม</div>'}</div>
         <form class="qadd" id="tadd" data-pid="${id}">${ic('plus', 16, 2.2)}<input name="title" id="tadd-t" placeholder="พิมพ์งานย่อยใหม่ แล้วกด Enter" autocomplete="off" aria-label="ชื่องานย่อยใหม่">
-          ${qf('ความสำคัญ', priSel(p.priority || 4, 'name="priority" aria-label="ความสำคัญ"'))}${qf('วันที่ทำ', '<input class="input tsel" type="date" name="plannedFor" aria-label="วันที่ทำ">')}${qf('กำหนดส่ง', '<input class="input tsel" type="date" name="due" aria-label="กำหนดส่ง">')}<button class="btn-d" type="submit">เพิ่ม</button></form></section>
+          ${qf('ความสำคัญ', priSel(p.priority || 4, 'name="priority" aria-label="ความสำคัญ"'))}${qf('วันที่ทำ', '<input class="input tsel" type="date" name="plannedFor" aria-label="วันที่ทำ">')}${qf('กำหนดส่ง', '<input class="input tsel" type="date" name="due" aria-label="กำหนดส่ง">')}${qf('ฝั่ง', sideSelQ())}<button class="btn-d" type="submit">เพิ่ม</button></form></section>
     </div>
     <aside class="dside">
       <section class="dcard"><div class="dcard-h"><h2>รายละเอียด</h2></div>
@@ -2092,7 +2105,7 @@ function deskProject(id) {
 document.addEventListener('submit', (e) => {
   if (e.target.id !== 'tadd') return;
   e.preventDefault(); var pid = e.target.dataset.pid, fd = new FormData(e.target), title = String(fd.get('title') || '').trim(); if (!title) return;
-  db.tasks.push({ id: uid(), projectId: pid, title: title, done: false, wait: null, order: tasksOf(pid).length, priority: Number(fd.get('priority')) || null, plannedFor: fd.get('plannedFor') || null, due: fd.get('due') || null });
+  db.tasks.push({ id: uid(), projectId: pid, title: title, side: (ui.qSide = fd.get('side') || '') || null, done: false, wait: null, order: tasksOf(pid).length, priority: Number(fd.get('priority')) || null, plannedFor: fd.get('plannedFor') || null, due: fd.get('due') || null });
   save(); render(); var i = $('#tadd-t'); if (i) i.focus();
 });
 /* ---------- ปฏิทินบนคอม: เดือน / สัปดาห์ + แผงวันที่เลือก ---------- */
@@ -2176,13 +2189,14 @@ function calDay(s, t) {
         <div class="cday-list">${rows || '<div class="side-empty">ไม่มีนัดหรือกำหนดส่ง</div>'}</div></div>
       <div class="cday-col"><div class="cday-ch"><h3>To-do <em>${dn}/${its.length}</em></h3></div>
         <div class="cday-list">${todos || '<div class="side-empty">ยังไม่มี to-do</div>'}</div>
-        <form class="qadd" id="cadd" data-k="${s}">${ic('plus', 16, 2.2)}<input name="title" id="cadd-t" placeholder="เพิ่ม to-do วันนี้ แล้วกด Enter" autocomplete="off" aria-label="เพิ่ม to-do"><button class="btn-d" type="submit">เพิ่ม</button></form></div>
+        <form class="qadd" id="cadd" data-k="${s}">${ic('plus', 16, 2.2)}<input name="title" id="cadd-t" placeholder="เพิ่ม to-do วันนี้ แล้วกด Enter" autocomplete="off" aria-label="เพิ่ม to-do">${sideSelQ()}<button class="btn-d" type="submit">เพิ่ม</button></form></div>
     </div></section>`;
 }
 document.addEventListener('submit', (e) => {
   if (e.target.id !== 'cadd') return;
   e.preventDefault(); var title = String(new FormData(e.target).get('title') || '').trim(); if (!title) return;
-  db.todos.push({ id: uid(), title: title, priority: 4, date: e.target.dataset.k, done: false, hold: false, cat: null });
+  var cside = new FormData(e.target).get('side') || ''; ui.qSide = cside;
+  db.todos.push({ id: uid(), title: title, priority: 4, date: e.target.dataset.k, done: false, hold: false, cat: null, side: cside || null });
   save(); render(); var i = $('#cadd-t'); if (i) i.focus();
 });
 Object.assign(ACT, {

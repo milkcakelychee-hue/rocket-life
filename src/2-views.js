@@ -95,7 +95,7 @@ function todoRow({ kind, ref }) {
     ${tick}
     <button class="grow" data-act="editItem" data-kind="${kind}" data-id="${ref.id}">
       <span class="t">${esc(ref.title)}</span>
-      <span class="meta">${allCats()[ref.cat] ? `<span class="chip p2">${ic(allCats()[ref.cat].icon, 12, 2)}${esc(allCats()[ref.cat].label)}</span>` : ''}${kind === 'task' && !ref.done && WAIT[ref.wait] ? `<span class="chip ${WAIT[ref.wait].cls}">${ic(WAIT[ref.wait].icon, 12, 2.2)}${WAIT[ref.wait].label}</span>` : ''}${priChip(pri)}<span class="muted" style="font-size:12px">${proj ? esc(proj.name) : 'to-do ลอย'}${ref.movedFrom ? ' · เลื่อนมาจาก ' + fmtShort(ref.movedFrom) : ''}</span>
+      <span class="meta">${sideTag(ref)}${allCats()[ref.cat] ? `<span class="chip p2">${ic(allCats()[ref.cat].icon, 12, 2)}${esc(allCats()[ref.cat].label)}</span>` : ''}${kind === 'task' && !ref.done && WAIT[ref.wait] ? `<span class="chip ${WAIT[ref.wait].cls}">${ic(WAIT[ref.wait].icon, 12, 2.2)}${WAIT[ref.wait].label}</span>` : ''}${priChip(pri)}<span class="muted" style="font-size:12px">${proj ? esc(proj.name) : 'to-do ลอย'}${ref.movedFrom ? ' · เลื่อนมาจาก ' + fmtShort(ref.movedFrom) : ''}</span>
       ${due ? `<span class="due-tag">${ic('warn', 12, 2.2)}ใกล้กำหนดส่ง</span>` : ''}</span>
     </button>
     ${kind === 'task' && !ref.done ? `<button class="icon-btn sm" data-act="taskWait" data-id="${ref.id}" aria-label="เปลี่ยนสถานะ">${ic('more', 18, 3)}</button>` : ''}
@@ -451,6 +451,9 @@ function viewStats() {
 /* ---------- ตั้งค่า ---------- */
 /* มีอะไรใหม่ — ใส่เฉพาะฟีเจอร์/การเปลี่ยนแปลงใหญ่ (ไม่ต้องใส่การแก้คำ/ขนาด/สี) ใหม่สุดอยู่บน */
 const CHANGELOG = [
+  { ver: 'เวอร์ชัน 1.6', date: '14 ธ.ค. 2569', items: [
+    'to-do: เลือกได้ว่าเป็นงานฝั่ง Rocket (ม่วง) หรือ Justpow (เหลือง) มีป้ายสีบนการ์ด · เลือกได้ในช่องเพิ่มงานด่วนบนคอมด้วย',
+  ] },
   { ver: 'เวอร์ชัน 1.5', date: '30 พ.ย. 2569', items: [
     'บอร์ดงาน (คอม): เพิ่มช่องใหม่ · กดชื่อช่องเพื่อเปลี่ยนชื่อ สี หรือลบช่อง',
     'การ์ดและตารางงาน (คอม): เลือกหรือเพิ่มหมวดจาก dropdown ได้ทันที',
