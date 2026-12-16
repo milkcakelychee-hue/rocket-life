@@ -171,7 +171,7 @@ const mondayOf = (k) => { const d = dateOf(k); const off = (d.getDay() + 6) % 7;
 const blank = () => ({
   schemaVersion: SCHEMA,
   projects: [], tasks: [], todos: [], timeLogs: [], appts: [],
-  places: [], people: [], notes: [],
+  places: [], people: [], notes: [], ideas: [],
   settings: { placeCats: [], transits: [], projCats: [], theme: 'system', lastBackup: null, lastRollover: null, lastCheckinPrompt: null, todayOrder: {} },
 });
 let db = load();

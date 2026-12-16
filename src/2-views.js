@@ -79,7 +79,8 @@ function viewToday() {
   <button class="pill-btn" data-act="openPick">${ic('plus', 16, 2)}เพิ่ม</button></div>
   ${isDesk() ? deskBoard('today') : `<div class="stack" id="todo-list">${list}</div>`}
   ${held.length ? `<details class="card" style="padding:12px 16px"><summary class="between" style="cursor:pointer;font-weight:600">เลื่อนไว้ไม่มีกำหนด <span class="muted">${held.length}</span></summary>
-    <div class="stack" style="gap:0;margin-top:8px">${held.map((x) => `<div class="between" style="padding:10px 0;border-top:1px solid var(--line)"><button class="grow t" style="text-align:left;background:none;border:none;padding:0;color:inherit" data-act="editItem" data-kind="todo" data-id="${x.id}">${esc(x.title)}</button><button class="pill-btn" data-act="unhold" data-id="${x.id}">ทำวันนี้</button></div>`).join('')}</div></details>` : ''}`;
+    <div class="stack" style="gap:0;margin-top:8px">${held.map((x) => `<div class="between" style="padding:10px 0;border-top:1px solid var(--line)"><button class="grow t" style="text-align:left;background:none;border:none;padding:0;color:inherit" data-act="editItem" data-kind="todo" data-id="${x.id}">${esc(x.title)}</button><button class="pill-btn" data-act="unhold" data-id="${x.id}">ทำวันนี้</button></div>`).join('')}</div></details>` : ''}
+  ${ideasCard()}`;
 }
 function weekMinutes(monKey) {
   let m = 0; for (let i = 0; i < 7; i++) m += logMinutes(logOf(addDays(monKey, i))); return m;
@@ -451,6 +452,7 @@ function viewStats() {
 /* ---------- ตั้งค่า ---------- */
 /* มีอะไรใหม่ — ใส่เฉพาะฟีเจอร์/การเปลี่ยนแปลงใหญ่ (ไม่ต้องใส่การแก้คำ/ขนาด/สี) ใหม่สุดอยู่บน */
 const CHANGELOG = [
+  { ver: 'เวอร์ชัน 1.8', date: '16 ธ.ค. 2569', items: ['หน้าวันนี้: กล่องไอเดียท้ายหน้า จดไว้ก่อนได้ พร้อมเมื่อไหร่ค่อยกดย้ายไปเป็น to-do'] },
   { ver: 'เวอร์ชัน 1.7', date: '16 ธ.ค. 2569', items: ['หน้าคอม: เมนูซ้ายย่อเป็นไอคอน ชี้เมาส์เพื่อขยาย หรือกดลูกศรให้เปิดค้าง', 'หน้าวันนี้บนคอม: การ์ดกระชับขึ้น หมวดเหลือแค่ไอคอน · นัดวันนี้กับโปรเจกต์ใกล้กำหนดย้ายมาไว้ใต้ปฏิทิน การ์ดกว้างเต็มจอ', 'ช่องเพิ่มงานทั้งหมด: ใส่วันกำหนดส่งได้'] },
   { ver: 'เวอร์ชัน 1.6', date: '14 ธ.ค. 2569', items: [
     'to-do: เลือกได้ว่าเป็นงานฝั่ง Rocket (ม่วง) หรือ Justpow (เหลือง) มีป้ายสีบนการ์ด · เลือกได้ในช่องเพิ่มงานด่วนบนคอมด้วย',

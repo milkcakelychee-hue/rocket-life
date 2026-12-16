@@ -822,3 +822,23 @@ textarea.input { height: 80px; padding: 12px 16px; resize: none; }
   .dtoday .dmain { display: flex; flex-direction: column; gap: 16px; }
   .dheld { margin-top: 16px; }
 }
+
+/* กล่องไอเดีย */
+.ideas { margin-top: 16px; }
+.ideas .qadd { margin-bottom: 6px; }
+.idea-row { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
+.idea-ic { width: 28px; height: 28px; flex: none; border-radius: 8px; background: var(--purple-soft); color: var(--purple-ink); display: flex; align-items: center; justify-content: center; }
+.idea-t { display: block; font-size: 14px; line-height: 1.4; white-space: pre-wrap; word-break: break-word; }
+.idea-row .muted { font-size: 11px; }
+.idea-row .btn-s { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+@media (max-width: 1023px) {
+  .ideas { background: var(--card); border-radius: 20px; padding: 14px 16px 6px; }
+  .ideas .dcard-h { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .ideas .dcard-h h2 { font-size: 16px; margin: 0; }
+  .ideas .qadd { display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 12px; border: 1px dashed var(--line-2); border-radius: 12px; color: var(--ink-3); }
+  .ideas .qadd input { flex: 1; min-width: 0; border: none; background: none; outline: none; font: inherit; font-size: 16px; color: var(--ink); }
+  .ideas .btn-d { height: 34px; padding: 0 14px; border: none; border-radius: 10px; background: var(--dark); color: var(--on-dark); font: inherit; }
+  .ideas .btn-s { height: 30px; padding: 0 10px; border: 1px solid var(--line-2); border-radius: 10px; background: var(--card); color: var(--ink); font: inherit; font-size: 12px; }
+  .ideas .side-empty { color: var(--ink-3); font-size: 13px; padding: 10px 0; }
+}
+@media (min-width: 1024px) { .ideas .qadd input { flex: 1; min-width: 0; border: none; background: none; outline: none; font: inherit; font-size: 14px; color: var(--ink); } }

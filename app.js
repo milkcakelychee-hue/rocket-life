@@ -252,7 +252,7 @@ const mondayOf = (k) => { const d = dateOf(k); const off = (d.getDay() + 6) % 7;
 const blank = () => ({
   schemaVersion: SCHEMA,
   projects: [], tasks: [], todos: [], timeLogs: [], appts: [],
-  places: [], people: [], notes: [],
+  places: [], people: [], notes: [], ideas: [],
   settings: { placeCats: [], transits: [], projCats: [], theme: 'system', lastBackup: null, lastRollover: null, lastCheckinPrompt: null, todayOrder: {} },
 });
 let db = load();
@@ -427,7 +427,8 @@ function viewToday() {
   <button class="pill-btn" data-act="openPick">${ic('plus', 16, 2)}เพิ่ม</button></div>
   ${isDesk() ? deskBoard('today') : `<div class="stack" id="todo-list">${list}</div>`}
   ${held.length ? `<details class="card" style="padding:12px 16px"><summary class="between" style="cursor:pointer;font-weight:600">เลื่อนไว้ไม่มีกำหนด <span class="muted">${held.length}</span></summary>
-    <div class="stack" style="gap:0;margin-top:8px">${held.map((x) => `<div class="between" style="padding:10px 0;border-top:1px solid var(--line)"><button class="grow t" style="text-align:left;background:none;border:none;padding:0;color:inherit" data-act="editItem" data-kind="todo" data-id="${x.id}">${esc(x.title)}</button><button class="pill-btn" data-act="unhold" data-id="${x.id}">ทำวันนี้</button></div>`).join('')}</div></details>` : ''}`;
+    <div class="stack" style="gap:0;margin-top:8px">${held.map((x) => `<div class="between" style="padding:10px 0;border-top:1px solid var(--line)"><button class="grow t" style="text-align:left;background:none;border:none;padding:0;color:inherit" data-act="editItem" data-kind="todo" data-id="${x.id}">${esc(x.title)}</button><button class="pill-btn" data-act="unhold" data-id="${x.id}">ทำวันนี้</button></div>`).join('')}</div></details>` : ''}
+  ${ideasCard()}`;
 }
 function weekMinutes(monKey) {
   let m = 0; for (let i = 0; i < 7; i++) m += logMinutes(logOf(addDays(monKey, i))); return m;
@@ -799,6 +800,7 @@ function viewStats() {
 /* ---------- ตั้งค่า ---------- */
 /* มีอะไรใหม่ — ใส่เฉพาะฟีเจอร์/การเปลี่ยนแปลงใหญ่ (ไม่ต้องใส่การแก้คำ/ขนาด/สี) ใหม่สุดอยู่บน */
 const CHANGELOG = [
+  { ver: 'เวอร์ชัน 1.8', date: '16 ธ.ค. 2569', items: ['หน้าวันนี้: กล่องไอเดียท้ายหน้า จดไว้ก่อนได้ พร้อมเมื่อไหร่ค่อยกดย้ายไปเป็น to-do'] },
   { ver: 'เวอร์ชัน 1.7', date: '16 ธ.ค. 2569', items: ['หน้าคอม: เมนูซ้ายย่อเป็นไอคอน ชี้เมาส์เพื่อขยาย หรือกดลูกศรให้เปิดค้าง', 'หน้าวันนี้บนคอม: การ์ดกระชับขึ้น หมวดเหลือแค่ไอคอน · นัดวันนี้กับโปรเจกต์ใกล้กำหนดย้ายมาไว้ใต้ปฏิทิน การ์ดกว้างเต็มจอ', 'ช่องเพิ่มงานทั้งหมด: ใส่วันกำหนดส่งได้'] },
   { ver: 'เวอร์ชัน 1.6', date: '14 ธ.ค. 2569', items: [
     'to-do: เลือกได้ว่าเป็นงานฝั่ง Rocket (ม่วง) หรือ Justpow (เหลือง) มีป้ายสีบนการ์ด · เลือกได้ในช่องเพิ่มงานด่วนบนคอมด้วย',
@@ -1931,6 +1933,8 @@ function deskToday() {
     </div>
       ${held.length ? `<section class="dcard dheld"><div class="dcard-h"><h2>เลื่อนไว้ไม่มีกำหนด</h2><span class="muted">${held.length}</span></div>
         ${held.map((x) => `<div class="side-row"><button class="grow t" style="text-align:left;background:none;border:none;padding:0;color:inherit" data-act="editItem" data-kind="todo" data-id="${x.id}">${esc(x.title)}</button><button class="btn-s" data-act="unhold" data-id="${x.id}">ทำวันนี้</button></div>`).join('')}</section>` : ''}
+
+  ${ideasCard()}
   </div>`;
 }
 Object.assign(ACT, {
@@ -2524,4 +2528,31 @@ Object.assign(ACT, {
     db.todos = db.todos.filter((x) => !sel.has(x.id));
     var n = sel.size; save(); closeSheet(); render(); toast(`ดึง ${n} งานเข้าโปรเจกต์แล้ว`);
   },
+});
+
+/* ---------- กล่องไอเดีย (ท้ายหน้าวันนี้) จดไว้ก่อน ยังไม่เป็น to-do ---------- */
+function ideasCard() {
+  var list = (db.ideas || []).slice().sort(function (a, b) { return a.at < b.at ? 1 : -1; });
+  var rows = list.map(function (x) {
+    return `<div class="idea-row"><span class="idea-ic">${ic('note', 15, 2)}</span><span class="grow" style="min-width:0"><span class="idea-t">${esc(x.text)}</span><span class="muted">${fmtShort(x.date)}</span></span>
+      <button class="btn-s" data-act="ideaTodo" data-id="${x.id}" title="ย้ายไปเป็น to-do วันนี้">${ic('plus', 14, 2.2)}to-do</button>
+      <button class="icon-btn sm" data-act="ideaDel" data-id="${x.id}" aria-label="ลบไอเดีย">${ic('trash', 16, 2)}</button></div>`;
+  }).join('');
+  return `<section class="dcard ideas"><div class="dcard-h"><h2>ไอเดีย</h2><span class="muted">${list.length}</span></div>
+    <form class="qadd" id="ideaadd">${ic('plus', 16, 2.2)}<input name="text" placeholder="จดไอเดียไว้ก่อน แล้วกด Enter" autocomplete="off" aria-label="ไอเดียใหม่"><button class="btn-d" type="submit">จด</button></form>
+    ${rows || '<div class="side-empty">ยังไม่มีไอเดีย จดอะไรก็ได้ที่ยังไม่ต้องทำตอนนี้</div>'}</section>`;
+}
+Object.assign(ACT, {
+  ideaDel: function (el) { if (!confirm('ลบไอเดียนี้?')) return; db.ideas = (db.ideas || []).filter(function (x) { return x.id !== el.dataset.id; }); save(); render(); },
+  ideaTodo: function (el) {
+    var x = (db.ideas || []).find(function (i) { return i.id === el.dataset.id; }); if (!x) return;
+    db.todos.push({ id: uid(), title: x.text, priority: 4, date: today(), done: false, hold: false, cat: null });
+    db.ideas = db.ideas.filter(function (i) { return i !== x; }); save(); render(); toast('ย้ายไปเป็น to-do วันนี้แล้ว');
+  },
+});
+document.addEventListener('submit', function (e) {
+  if (e.target.id !== 'ideaadd') return; e.preventDefault();
+  var text = (new FormData(e.target).get('text') || '').trim(); if (!text) return;
+  db.ideas = db.ideas || []; db.ideas.push({ id: uid(), text: text, date: today(), at: Date.now() }); save(); render();
+  var i = document.querySelector('#ideaadd input'); if (i) i.focus();
 });
