@@ -26,6 +26,7 @@ const P = {
   dots9: 'M6 6h.01M12 6h.01M18 6h.01M6 12h.01M12 12h.01M18 12h.01M6 18h.01M12 18h.01M18 18h.01',
   plus: 'M12 5v14M5 12h14',
   back: 'M19 12H5M11 6l-6 6 6 6',
+  chevL: 'M15 6l-6 6 6 6', chevR: 'M9 6l6 6-6 6',
   edit: 'M4 20h4L19 9l-4-4L4 16z',
   more: 'M5 12h.01M12 12h.01M19 12h.01',
   check: 'M5 12l5 5 9-10',

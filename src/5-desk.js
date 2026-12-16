@@ -32,7 +32,7 @@ function boardItems(scope) {
 // เลือก / เปลี่ยน / เพิ่มหมวดของงานจาก dropdown (ใช้ในการ์ดและตาราง)
 function catSel(kind, ref) {
   var cats = allCats(), cur = ref.cat || '';
-  return `<label class="csel ${cur ? 'on' : ''}" title="หมวด">${cats[cur] ? ic(cats[cur].icon, 12, 2) : ic('tags', 12, 2)}<select data-set="cat" data-ref="${kind}:${ref.id}" aria-label="หมวด">
+  return `<label class="csel ${cur ? 'on' : ''}" title="${cats[cur] ? 'หมวด: ' + esc(cats[cur].label) : 'เลือกหมวด'}">${cats[cur] ? ic(cats[cur].icon, 12, 2) : ic('tags', 12, 2)}<select data-set="cat" data-ref="${kind}:${ref.id}" aria-label="หมวด">
     <option value="" ${cur ? '' : 'selected'}>ไม่มีหมวด</option>${Object.entries(cats).map(([k, c]) => `<option value="${k}" ${k === cur ? 'selected' : ''}>${esc(c.label)}</option>`).join('')}<option value="__new">+ เพิ่มหมวดใหม่…</option></select></label>`;
 }
 function boardCard({ kind, ref }, showProj) {
@@ -46,7 +46,7 @@ function boardCard({ kind, ref }, showProj) {
     <button class="grow" data-act="editItem" data-kind="${kind}" data-id="${ref.id}">
       <span class="t">${esc(ref.title)}</span>
       <span class="bside">${sideTag(ref)}</span>
-      ${showProj ? `<span class="bproj">${proj ? esc(proj.name) : 'to-do ลอย'}</span>` : ''}
+      ${showProj && proj ? `<span class="bproj">${esc(proj.name)}</span>` : ''}
       <span class="bmeta"><span class="${late ? 'late' : ''}">${d ? fmtShort(d) : 'ไม่มีกำหนด'}</span>${tag}
 </span>
     </button><div class="bfoot">${catSel(kind, ref)}</div></div>`;
@@ -122,12 +122,16 @@ Object.assign(ACT, {
 try { ui.boardView = localStorage.getItem('rocketlife-boardview') || 'card'; } catch (e) { ui.boardView = 'card'; }
 
 /* ---------- เมนูซ้ายบนคอม ---------- */
+function sbPinned() { return localStorage.getItem('rocketlife-sbpin') === '1'; }
+function sbApply() { document.body.classList.toggle('sb-pinned', sbPinned()); }
+if (typeof ACT !== 'undefined') ACT.sbPin = function () { localStorage.setItem('rocketlife-sbpin', sbPinned() ? '0' : '1'); sbApply(); render(); };
 function deskSidebar(active) {
+  sbApply();
   var nToday = todayItems(today()).filter((it) => !it.ref.done).length;
   var nProj = db.projects.filter((p) => !['done', 'archived'].includes(p.status)).length;
   var cur = /settings/.test(location.hash) ? 'settings' : active;
   var link = (href, key, icon, label, n) => `<a href="${href}" class="sb-a ${cur === key ? 'on' : ''}" ${cur === key ? 'aria-current="page"' : ''}>${ic(icon, 18, icon === 'dots9' ? 3 : 2)}<span>${label}</span>${n ? `<em>${n}</em>` : ''}</a>`;
-  return `<div class="sb-brand"><span class="sb-logo">${ic('sun', 18, 2.2)}</span>Rocket Life</div>
+  return `<div class="sb-brand"><span class="sb-logo">${ic('sun', 18, 2.2)}</span><span class="sb-name">Rocket Life</span><button class="sb-pin" data-act="sbPin" title="${sbPinned() ? 'ย่อเมนู' : 'เปิดเมนูค้างไว้'}" aria-label="ปักหรือย่อเมนู">${ic(sbPinned() ? 'chevL' : 'chevR', 16, 2)}</button></div>
     ${cur === 'today' || (cur === 'projects' && /^#\/projects/.test(location.hash)) ? `<label class="sb-search">${ic('search', 16, 2)}<input id="deskq" value="${esc(ui.deskQ || '')}" placeholder="${cur === 'today' ? 'ค้นหางานวันนี้' : 'ค้นหาโปรเจกต์'}" aria-label="ค้นหา"><kbd>/</kbd></label>` : ''}
     <div class="sb-g">งาน</div>
     ${link('#/today', 'today', 'sun', 'วันนี้', nToday)}
@@ -184,7 +188,7 @@ function deskTable(t) {
     ${rows ? '<div class="trow thead"><span></span><span>งาน</span><span>โปรเจกต์</span><span>หมวด</span><span>ความสำคัญ</span><span>วันที่ทำ</span></div>' : ''}
     <div class="trows">${rows || '<div class="side-empty">ยังไม่มีงาน</div>'}</div>
     <form class="qadd" id="qadd">${ic('plus', 16, 2.2)}<input name="title" id="qadd-t" placeholder="พิมพ์งานใหม่ แล้วกด Enter" autocomplete="off" aria-label="ชื่องานใหม่">
-      ${qf('ความสำคัญ', priSel(4, 'name="priority" aria-label="ความสำคัญ"'))}${qf('วันที่ทำ', `<input class="input tsel" type="date" name="date" value="${ui.qaddDate || t}" aria-label="วันที่ทำ">`)}${qf('ฝั่ง', sideSelQ())}<button class="btn-d" type="submit">เพิ่ม</button></form></section>`;
+      ${qf('ความสำคัญ', priSel(4, 'name="priority" aria-label="ความสำคัญ"'))}${qf('วันที่ทำ', `<input class="input tsel" type="date" name="date" value="${ui.qaddDate || t}" aria-label="วันที่ทำ">`)}${qf('กำหนดส่ง', '<input class="input tsel" type="date" name="due" aria-label="กำหนดส่ง">')}${qf('ฝั่ง', sideSelQ())}<button class="btn-d" type="submit">เพิ่ม</button></form></section>`;
 }
 // กล่องในแถวเพิ่มงาน มีหัวเล็ก ๆ บอกว่าเป็นช่องอะไร
 // เลือกฝั่งงานในแถวเพิ่มงาน · จำค่าล่าสุดที่เลือกไว้
@@ -230,19 +234,19 @@ function deskToday() {
     <div class="row" style="gap:8px">${checkBtn}<button class="btn-d" data-act="openPick">${ic('plus', 16, 2.2)}เพิ่มงาน <kbd>N</kbd></button></div>
   </header>
   ${deskWeek(t)}
+  <div class="dtop">
+      <section class="dcard"><div class="dcard-h"><h2>นัดวันนี้</h2><span class="muted">${apptsToday.length}</span></div>${appts}</section>
+      <section class="dcard"><div class="dcard-h"><h2>โปรเจกต์ใกล้กำหนด</h2><a class="link-btn" href="#/projects">ทั้งหมด</a></div>${projs}</section>
+  </div>
   <div class="kpis">${tile(1)}${tile(2)}${tile(3)}${tile(4)}</div>
   ${f || ui.deskQ ? `<div class="fbar">กำลังกรอง: <b>${f ? PRIORITY[f].label : ''}${f && ui.deskQ ? ' · ' : ''}${ui.deskQ ? '“' + esc(ui.deskQ) + '”' : ''}</b><button class="link-btn" data-act="todayFilter" data-k="">ล้าง</button></div>` : ''}
-  <div class="dgrid">
+  <div class="dtoday">
     <div class="dmain">
       <section class="dpanel"><div class="dcard-h"><h2>To-do วันนี้</h2><span class="row" style="gap:10px"><span class="muted">ลากการ์ดข้ามคอลัมน์เพื่อเปลี่ยนสถานะ</span><button class="icon-btn sm col-add" data-act="editCol" data-k="" title="เพิ่มช่องใหม่" aria-label="เพิ่มช่องใหม่">${ic('plus', 16, 2.2)}</button></span></div>${boardCards('today')}</section>
       ${deskTable(t)}
     </div>
-    <aside class="dside">
-      <section class="dcard"><div class="dcard-h"><h2>นัดวันนี้</h2><span class="muted">${apptsToday.length}</span></div>${appts}</section>
-      <section class="dcard"><div class="dcard-h"><h2>โปรเจกต์ใกล้กำหนด</h2><a class="link-btn" href="#/projects">ทั้งหมด</a></div>${projs}</section>
-      ${held.length ? `<section class="dcard"><div class="dcard-h"><h2>เลื่อนไว้ไม่มีกำหนด</h2><span class="muted">${held.length}</span></div>
+      ${held.length ? `<section class="dcard dheld"><div class="dcard-h"><h2>เลื่อนไว้ไม่มีกำหนด</h2><span class="muted">${held.length}</span></div>
         ${held.map((x) => `<div class="side-row"><button class="grow t" style="text-align:left;background:none;border:none;padding:0;color:inherit" data-act="editItem" data-kind="todo" data-id="${x.id}">${esc(x.title)}</button><button class="btn-s" data-act="unhold" data-id="${x.id}">ทำวันนี้</button></div>`).join('')}</section>` : ''}
-    </aside>
   </div>`;
 }
 Object.assign(ACT, {
@@ -252,7 +256,7 @@ document.addEventListener('submit', (e) => {
   if (e.target.id !== 'qadd') return;
   e.preventDefault(); var fd = new FormData(e.target); var title = String(fd.get('title') || '').trim(); if (!title) return;
   ui.qaddDate = fd.get('date') || today();
-  db.todos.push({ id: uid(), title: title, priority: Number(fd.get('priority')) || 4, date: ui.qaddDate, done: false, hold: false, cat: null, side: (ui.qSide = fd.get('side') || '') || null });
+  db.todos.push({ id: uid(), title: title, priority: Number(fd.get('priority')) || 4, date: ui.qaddDate, due: fd.get('due') || null, done: false, hold: false, cat: null, side: (ui.qSide = fd.get('side') || '') || null });
   save(); render(); var i = $('#qadd-t'); if (i) i.focus();
 });
 document.addEventListener('input', (e) => {

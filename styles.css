@@ -786,3 +786,39 @@ textarea.input { height: 80px; padding: 12px 16px; resize: none; }
 .side-tag i, .side-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; flex: none; }
 .side-dot { width: 10px; height: 10px; margin-right: 2px; }
 .bside { display: flex; margin: 2px 0 1px; }
+
+/* เมนูซ้ายย่อเป็นไอคอน: ชี้เมาส์เพื่อขยาย หรือกดปักให้เปิดค้าง */
+@media (min-width: 1024px) {
+  #tabbar { width: 68px; overflow: hidden; transition: width .18s ease, box-shadow .18s; z-index: 30; }
+  #view { margin-left: 68px; transition: margin-left .18s ease; }
+  #tabbar:hover, #tabbar:focus-within, body.sb-pinned #tabbar { width: 224px; }
+  body:not(.sb-pinned) #tabbar:hover, body:not(.sb-pinned) #tabbar:focus-within { box-shadow: 8px 0 30px rgba(0,0,0,.10); }
+  body.sb-pinned #view { margin-left: 224px; }
+  #tabbar .sb-brand { white-space: nowrap; padding-left: 7px; }
+  #tabbar a.sb-a { white-space: nowrap; padding: 0 12px; position: relative; }
+  #tabbar .sb-a svg, .sb-logo { flex: none; }
+  .sb-name { flex: 1; }
+  .sb-pin { flex: none; width: 28px; height: 28px; border: none; border-radius: 8px; background: none; color: var(--ink-3); display: flex; align-items: center; justify-content: center; cursor: pointer; }
+  .sb-pin:hover { background: var(--bg); color: var(--ink); }
+  body:not(.sb-pinned) #tabbar:not(:hover):not(:focus-within) :is(.sb-name, .sb-pin, .sb-a span, .sb-g, .sb-search) { opacity: 0; }
+  body:not(.sb-pinned) #tabbar:not(:hover):not(:focus-within) .sb-a em { position: absolute; left: 26px; top: 3px; min-width: 16px; height: 16px; font-size: 10px; padding: 0 4px; }
+}
+
+/* การ์ดในบอร์ดแบบกระชับ: หมวดเหลือแค่ไอคอนที่มุมขวาล่าง */
+.bcard { position: relative; }
+.bcard > button { padding: 8px 10px; gap: 1px; }
+.bcard .t { font-size: 13.5px; padding-right: 2px; }
+.bcard .bmeta { margin-top: 4px; padding-right: 30px; }
+.bcard .bside:empty { display: none; }
+.bcard .bfoot { position: absolute; right: 8px; bottom: 7px; padding: 0; margin: 0; }
+.bcard .csel { width: 24px; height: 24px; padding: 0; justify-content: center; border-radius: 50%; }
+.bcard .csel::after { display: none; }
+.bcard .csel select { position: absolute; inset: 0; opacity: 0; width: 100%; }
+.bcols .bcol { gap: 6px; }
+
+/* หน้าวันนี้บนคอม: นัดวันนี้ + โปรเจกต์ใกล้กำหนดอยู่ใต้ปฏิทิน การ์ดเต็มความกว้าง */
+@media (min-width: 1024px) {
+  .dtop { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; align-items: start; }
+  .dtoday .dmain { display: flex; flex-direction: column; gap: 16px; }
+  .dheld { margin-top: 16px; }
+}
