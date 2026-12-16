@@ -842,3 +842,10 @@ textarea.input { height: 80px; padding: 12px 16px; resize: none; }
   .ideas .side-empty { color: var(--ink-3); font-size: 13px; padding: 10px 0; }
 }
 @media (min-width: 1024px) { .ideas .qadd input { flex: 1; min-width: 0; border: none; background: none; outline: none; font: inherit; font-size: 14px; color: var(--ink); } }
+.idea-row { padding: 5px 0; gap: 8px; }
+.idea-t { font-size: 14px; line-height: 1.35; white-space: pre-wrap; word-break: break-word; }
+.idea-d { font-size: 11px; white-space: nowrap; }
+.idea-row .btn-s { height: 26px; padding: 0 8px; }
+.idea-row .icon-btn.sm { width: 28px; height: 28px; }
+.idea-more { display: block; width: 100%; padding: 8px 0; border: none; border-top: 1px solid var(--line); background: none; color: var(--purple-ink); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.idea-row .idea-t { flex: 1; min-width: 0; }

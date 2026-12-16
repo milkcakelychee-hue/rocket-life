@@ -847,16 +847,18 @@ Object.assign(ACT, {
 /* ---------- กล่องไอเดีย (ท้ายหน้าวันนี้) จดไว้ก่อน ยังไม่เป็น to-do ---------- */
 function ideasCard() {
   var list = (db.ideas || []).slice().sort(function (a, b) { return a.at < b.at ? 1 : -1; });
-  var rows = list.map(function (x) {
-    return `<div class="idea-row"><span class="idea-ic">${ic('note', 15, 2)}</span><span class="grow" style="min-width:0"><span class="idea-t">${esc(x.text)}</span><span class="muted">${fmtShort(x.date)}</span></span>
-      <button class="btn-s" data-act="ideaTodo" data-id="${x.id}" title="ย้ายไปเป็น to-do วันนี้">${ic('plus', 14, 2.2)}to-do</button>
-      <button class="icon-btn sm" data-act="ideaDel" data-id="${x.id}" aria-label="ลบไอเดีย">${ic('trash', 16, 2)}</button></div>`;
-  }).join('');
+  var LIM = 5, more = list.length - LIM, shown = ui.ideasAll ? list : list.slice(0, LIM);
+  var rows = shown.map(function (x) {
+    return `<div class="idea-row"><span class="grow idea-t">${esc(x.text)}</span><span class="muted idea-d">${fmtShort(x.date)}</span>
+      <button class="icon-btn sm" data-act="ideaDel" data-id="${x.id}" aria-label="ลบไอเดีย">${ic('trash', 15, 2)}</button>
+      <button class="btn-s" data-act="ideaTodo" data-id="${x.id}" title="ย้ายไปเป็น to-do วันนี้">${ic('plus', 13, 2.2)}to-do</button></div>`;
+  }).join('') + (more > 0 ? `<button class="idea-more" data-act="ideasAll">${ui.ideasAll ? 'ย่อ' : 'ดูเพิ่มเติม (' + more + ')'}</button>` : '');
   return `<section class="dcard ideas"><div class="dcard-h"><h2>ไอเดีย</h2><span class="muted">${list.length}</span></div>
     <form class="qadd" id="ideaadd">${ic('plus', 16, 2.2)}<input name="text" placeholder="จดไอเดียไว้ก่อน แล้วกด Enter" autocomplete="off" aria-label="ไอเดียใหม่"><button class="btn-d" type="submit">จด</button></form>
     ${rows || '<div class="side-empty">ยังไม่มีไอเดีย จดอะไรก็ได้ที่ยังไม่ต้องทำตอนนี้</div>'}</section>`;
 }
 Object.assign(ACT, {
+  ideasAll: function () { ui.ideasAll = !ui.ideasAll; render(); },
   ideaDel: function (el) { if (!confirm('ลบไอเดียนี้?')) return; db.ideas = (db.ideas || []).filter(function (x) { return x.id !== el.dataset.id; }); save(); render(); },
   ideaTodo: function (el) {
     var x = (db.ideas || []).find(function (i) { return i.id === el.dataset.id; }); if (!x) return;
