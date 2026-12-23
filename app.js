@@ -800,6 +800,7 @@ function viewStats() {
 /* ---------- ตั้งค่า ---------- */
 /* มีอะไรใหม่ — ใส่เฉพาะฟีเจอร์/การเปลี่ยนแปลงใหญ่ (ไม่ต้องใส่การแก้คำ/ขนาด/สี) ใหม่สุดอยู่บน */
 const CHANGELOG = [
+  { ver: 'เวอร์ชัน 1.9', date: '23 ธ.ค. 2569', items: ['บอร์ดงาน (คอม): ลากหัวช่องเพื่อจัดลำดับช่องได้'] },
   { ver: 'เวอร์ชัน 1.8', date: '16 ธ.ค. 2569', items: ['หน้าวันนี้: กล่องไอเดียท้ายหน้า จดไว้ก่อนได้ พร้อมเมื่อไหร่ค่อยกดย้ายไปเป็น to-do'] },
   { ver: 'เวอร์ชัน 1.7', date: '16 ธ.ค. 2569', items: ['หน้าคอม: เมนูซ้ายย่อเป็นไอคอน ชี้เมาส์เพื่อขยาย หรือกดลูกศรให้เปิดค้าง', 'หน้าวันนี้บนคอม: การ์ดกระชับขึ้น หมวดเหลือแค่ไอคอน · นัดวันนี้กับโปรเจกต์ใกล้กำหนดย้ายมาไว้ใต้ปฏิทิน การ์ดกว้างเต็มจอ', 'ช่องเพิ่มงานทั้งหมด: ใส่วันกำหนดส่งได้'] },
   { ver: 'เวอร์ชัน 1.6', date: '14 ธ.ค. 2569', items: [
@@ -1744,7 +1745,7 @@ function boardCards(scope) {
   const colKey = (x) => { const k = colOf(x); return keys.indexOf(k) > -1 ? k : 'todo'; };
   return `<div class="bcols" style="grid-template-columns:repeat(${cols.length - 1}, minmax(150px, 1fr)) minmax(130px, .8fr)">${cols.map(([k, l, c]) => {
     const its = items.filter((it) => colKey(it.ref) === k);
-    return `<div class="bcol" data-drop-col="${k}"><div class="between bcol-h"><button class="bcol-name" data-act="editCol" data-k="${k}" title="แก้ไขช่องนี้"><i style="background:${c}"></i>${esc(l)}${ic('edit', 12, 2)}</button><span class="muted">${its.length}</span></div>
+    return `<div class="bcol" data-drop-col="${k}"><div class="between bcol-h" ${k !== 'todo' && k !== 'done' ? `draggable="true" data-drag="col:${k}" title="ลากเพื่อย้ายช่อง"` : ''}><button class="bcol-name" data-act="editCol" data-k="${k}" title="แก้ไขช่องนี้"><i style="background:${c}"></i>${esc(l)}${ic('edit', 12, 2)}</button><span class="muted">${its.length}</span></div>
       ${its.map((it) => boardCard(it, scope === 'today')).join('') || '<div class="bempty">ลากมาวางที่นี่</div>'}</div>`;
   }).join('')}</div>`;
 }
@@ -1785,6 +1786,14 @@ document.addEventListener('dragover', (e) => { const z = e.target.closest?.('[da
 document.addEventListener('drop', (e) => {
   const z = e.target.closest?.('[data-drop-col],[data-drop-day]'); if (!z) return;
   e.preventDefault(); const [kind, id] = e.dataTransfer.getData('text/plain').split(':');
+  // ลากหัวช่องเพื่อจัดลำดับ: ช่องแรก (ต้องทำ) และช่องสุดท้าย (เสร็จแล้ว) อยู่ที่เดิมเสมอ
+  if (kind === 'col') {
+    var to = z.dataset.dropCol; if (!to || to === id) return;
+    var cols = boardCols().map((c) => c.slice()), from = cols.findIndex((c) => c[0] === id); if (from < 0) return;
+    var moved = cols.splice(from, 1)[0], at = cols.findIndex((c) => c[0] === to);
+    at = Math.min(Math.max(at < from ? at : at + 1, 1), cols.length - 1);
+    cols.splice(at, 0, moved); db.settings.boardCols = cols; save(); render(); return;
+  }
   if (kind === 'proj') { const pj = byId('projects', id); if (pj && z.dataset.dropCol) { pj.status = z.dataset.dropCol; pj.doneAt = pj.status === 'done' ? today() : null; save(); render(); } return; }
   const x = itemRef(kind, id); if (!x) return;
   if (z.dataset.dropCol) setCol(x, z.dataset.dropCol); else setDate(kind, x, z.dataset.dropDay);
