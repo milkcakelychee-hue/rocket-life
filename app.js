@@ -1745,7 +1745,7 @@ function boardCards(scope) {
   const colKey = (x) => { const k = colOf(x); return keys.indexOf(k) > -1 ? k : 'todo'; };
   return `<div class="bcols" style="grid-template-columns:repeat(${cols.length - 1}, minmax(150px, 1fr)) minmax(130px, .8fr)">${cols.map(([k, l, c]) => {
     const its = items.filter((it) => colKey(it.ref) === k);
-    return `<div class="bcol" data-drop-col="${k}"><div class="between bcol-h" ${k !== 'todo' && k !== 'done' ? `draggable="true" data-drag="col:${k}" title="ลากเพื่อย้ายช่อง"` : ''}><button class="bcol-name" data-act="editCol" data-k="${k}" title="แก้ไขช่องนี้"><i style="background:${c}"></i>${esc(l)}${ic('edit', 12, 2)}</button><span class="muted">${its.length}</span></div>
+    return `<div class="bcol" data-drop-col="${k}"><div class="between bcol-h" ${k !== 'done' ? `draggable="true" data-drag="col:${k}" title="ลากเพื่อย้ายช่อง"` : ''}><button class="bcol-name" data-act="editCol" data-k="${k}" title="แก้ไขช่องนี้"><i style="background:${c}"></i>${esc(l)}${ic('edit', 12, 2)}</button><span class="muted">${its.length}</span></div>
       ${its.map((it) => boardCard(it, scope === 'today')).join('') || '<div class="bempty">ลากมาวางที่นี่</div>'}</div>`;
   }).join('')}</div>`;
 }
@@ -1786,12 +1786,12 @@ document.addEventListener('dragover', (e) => { const z = e.target.closest?.('[da
 document.addEventListener('drop', (e) => {
   const z = e.target.closest?.('[data-drop-col],[data-drop-day]'); if (!z) return;
   e.preventDefault(); const [kind, id] = e.dataTransfer.getData('text/plain').split(':');
-  // ลากหัวช่องเพื่อจัดลำดับ: ช่องแรก (ต้องทำ) และช่องสุดท้าย (เสร็จแล้ว) อยู่ที่เดิมเสมอ
+  // ลากหัวช่องเพื่อจัดลำดับ: ช่องสุดท้าย (เสร็จแล้ว) อยู่ท้ายเสมอ
   if (kind === 'col') {
     var to = z.dataset.dropCol; if (!to || to === id) return;
     var cols = boardCols().map((c) => c.slice()), from = cols.findIndex((c) => c[0] === id); if (from < 0) return;
     var moved = cols.splice(from, 1)[0], at = cols.findIndex((c) => c[0] === to);
-    at = Math.min(Math.max(at < from ? at : at + 1, 1), cols.length - 1);
+    at = Math.min(Math.max(at < from ? at : at + 1, 0), cols.length - 1);
     cols.splice(at, 0, moved); db.settings.boardCols = cols; save(); render(); return;
   }
   if (kind === 'proj') { const pj = byId('projects', id); if (pj && z.dataset.dropCol) { pj.status = z.dataset.dropCol; pj.doneAt = pj.status === 'done' ? today() : null; save(); render(); } return; }
@@ -2233,8 +2233,8 @@ Object.assign(ACT, {
       ${fieldH('ชื่อช่อง', inputH('colName', col ? col[1] : '', 'text', 'เช่น รอส่งงาน, รอกราฟิก'))}
       <div class="field"><span class="label">สี</span>${swatchH('colColor', COL_COLORS, col ? col[2] : '#2B7FD9', (c) => `<span style="width:20px;height:20px;border-radius:50%;background:${c}"></span>`)}</div>
       <button class="btn" data-act="saveCol">${col ? 'บันทึก' : 'เพิ่มช่องนี้'}</button>
-      ${col && !fixed ? `<button class="btn ghost" style="color:var(--warn-ink)" data-act="delCol" data-k="${k}">ลบช่องนี้ (งานในช่องจะย้ายไป "${esc(cols[0][1])}")</button>` : ''}
-      ${fixed ? '<div class="muted" style="font-size:12px">ช่องแรกและช่องสุดท้ายเปลี่ยนชื่อและสีได้ แต่ลบไม่ได้</div>' : ''}</div>`, bindOpts);
+      ${col && !fixed ? `<button class="btn ghost" style="color:var(--warn-ink)" data-act="delCol" data-k="${k}">ลบช่องนี้ (งานในช่องจะย้ายไป "${esc((cols.find((c) => c[0] === 'todo') || cols[0])[1])}")</button>` : ''}
+      ${fixed ? '<div class="muted" style="font-size:12px">ช่องต้องทำและช่องเสร็จแล้วเปลี่ยนชื่อและสีได้ แต่ลบไม่ได้</div>' : ''}</div>`, bindOpts);
     setTimeout(() => { var i = $('.sheet [name=colName]'); if (i) i.focus(); }, 50);
   },
   saveCol: () => {
@@ -2246,7 +2246,7 @@ Object.assign(ACT, {
     db.settings.boardCols = cols; save(); closeSheet(); render(); toast(k ? 'บันทึกแล้ว' : 'เพิ่มช่องแล้ว');
   },
   delCol: (el) => {
-    var k = el.dataset.k; if (!confirm('ลบช่องนี้? งานในช่องจะย้ายไปช่องแรก')) return;
+    var k = el.dataset.k; if (!confirm('ลบช่องนี้? งานในช่องจะย้ายไปช่องต้องทำ')) return;
     db.settings.boardCols = boardCols().filter((c) => c[0] !== k);
     db.tasks.forEach((x) => { if (x.wait === k) x.wait = null; }); db.todos.forEach((x) => { if (x.wait === k) x.wait = null; });
     save(); closeSheet(); render(); toast('ลบช่องแล้ว');
