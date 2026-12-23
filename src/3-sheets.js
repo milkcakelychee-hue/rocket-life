@@ -361,6 +361,13 @@ const ACT = {
     sel.forEach((id) => { const x = byId('tasks', id); x.plannedFor = today(); x.movedFrom = null; });
     save(); closeSheet(); render(); toast(`ใส่ ${sel.size} งานในวันนี้แล้ว`);
   },
+  // ทำสำเนา (ไอคอนในตารางงานทั้งหมด): งานใหม่ที่เหมือนเดิมทุกอย่าง แต่ยังไม่เสร็จ
+  copyItem: (el) => {
+    const list = el.dataset.kind === 'task' ? 'tasks' : 'todos', x = byId(list, el.dataset.id); if (!x) return;
+    const c = { ...x, id: uid(), title: x.title + ' (สำเนา)', done: false, doneAt: null, movedFrom: null };
+    if (list === 'tasks') c.order = tasksOf(x.projectId).length;
+    db[list].push(c); save(); render(); toast('ทำสำเนาแล้ว');
+  },
   delItem: (el) => {
     if (!confirm('ลบรายการนี้?')) return;
     const list = el.dataset.kind === 'task' ? 'tasks' : 'todos';

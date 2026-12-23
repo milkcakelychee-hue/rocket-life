@@ -183,17 +183,18 @@ function deskTable(t) {
     var x = it.ref, d = dateOfItem(it.kind, x), proj = it.kind === 'task' ? byId('projects', x.projectId) : null;
     var head = '';
     if (d !== last) { last = d; head = `<div class="trow tday ${d < t ? 'late' : ''}">${d < t ? 'ค้างจาก ' + fmtShort(d) : d === t ? 'วันนี้ · ' + fmtShort(d) : TH_DAY[dateOf(d).getDay()] + ' ' + fmtShort(d)}</div>`; }
-    return head + `<div class="trow"><button class="tick ${x.done ? 'on' : ''}" data-act="toggleItem" data-kind="${it.kind}" data-id="${x.id}" aria-label="ทำเสร็จ"></button>
+    return head + `<div class="trow">
       <button class="t" data-act="editItem" data-kind="${it.kind}" data-id="${x.id}">${sideTag(x)} ${esc(x.title)}</button>
       <span class="muted tproj">${proj ? esc(proj.name) : 'to-do ลอย'}</span>
       ${catSel(it.kind, x)}
       ${priSel(priOf(it), `data-set="pri" data-ref="${it.kind}:${x.id}"`)}
-      <input class="input tsel" type="date" data-set="date" data-ref="${it.kind}:${x.id}" value="${d || ''}"></div>`;
+      <input class="input tsel" type="date" data-set="date" data-ref="${it.kind}:${x.id}" value="${d || ''}">
+      <button class="icon-btn sm tcopy" data-act="copyItem" data-kind="${it.kind}" data-id="${x.id}" title="ทำสำเนา" aria-label="ทำสำเนา ${esc(x.title)}">${ic('copy', 16, 2)}</button></div>`;
   }).join('');
   return `<section class="dpanel dtable">
     <div class="dcard-h"><h2>งานทั้งหมด</h2><span class="muted">${items.length} งานที่ยังไม่เสร็จ</span></div>
 
-    ${rows ? '<div class="trow thead"><span></span><span>งาน</span><span>โปรเจกต์</span><span>หมวด</span><span>ความสำคัญ</span><span>วันที่ทำ</span></div>' : ''}
+    ${rows ? '<div class="trow thead"><span>งาน</span><span>โปรเจกต์</span><span>หมวด</span><span>ความสำคัญ</span><span>วันที่ทำ</span><span></span></div>' : ''}
     <div class="trows">${rows || '<div class="side-empty">ยังไม่มีงาน</div>'}</div>
     <form class="qadd" id="qadd">${ic('plus', 16, 2.2)}<input name="title" id="qadd-t" placeholder="พิมพ์งานใหม่ แล้วกด Enter" autocomplete="off" aria-label="ชื่องานใหม่">
       ${qf('ความสำคัญ', priSel(4, 'name="priority" aria-label="ความสำคัญ"'))}${qf('วันที่ทำ', `<input class="input tsel" type="date" name="date" value="${ui.qaddDate || t}" aria-label="วันที่ทำ">`)}${qf('กำหนดส่ง', '<input class="input tsel" type="date" name="due" aria-label="กำหนดส่ง">')}${qf('ฝั่ง', sideSelQ())}<button class="btn-d" type="submit">เพิ่ม</button></form></section>`;

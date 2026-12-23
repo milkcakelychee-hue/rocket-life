@@ -120,6 +120,7 @@ const P = {
   home: 'M3 11l9-7 9 7M5 9.5V20h14V9.5M10 20v-5h4v5',
   building: 'M4 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16M16 9h3a1 1 0 0 1 1 1v11M2 21h20M8 7h4M8 11h4M8 15h4',
   leave: 'M4 14a8 8 0 0 1 16 0zM12 14v6M9 20h6M12 6V4',
+  copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
   link: 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1',
   search: 'M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14M20 20l-4-4',
   trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',
@@ -800,6 +801,7 @@ function viewStats() {
 /* ---------- ตั้งค่า ---------- */
 /* มีอะไรใหม่ — ใส่เฉพาะฟีเจอร์/การเปลี่ยนแปลงใหญ่ (ไม่ต้องใส่การแก้คำ/ขนาด/สี) ใหม่สุดอยู่บน */
 const CHANGELOG = [
+  { ver: 'เวอร์ชัน 1.10', date: '23 ธ.ค. 2569', items: ['งานทั้งหมด (คอม): ไอคอนทำสำเนา to-do ท้ายแถว กดครั้งเดียวได้งานใหม่ที่เหมือนเดิม'] },
   { ver: 'เวอร์ชัน 1.9', date: '23 ธ.ค. 2569', items: ['บอร์ดงาน (คอม): ลากหัวช่องเพื่อจัดลำดับช่องได้'] },
   { ver: 'เวอร์ชัน 1.8', date: '16 ธ.ค. 2569', items: ['หน้าวันนี้: กล่องไอเดียท้ายหน้า จดไว้ก่อนได้ พร้อมเมื่อไหร่ค่อยกดย้ายไปเป็น to-do'] },
   { ver: 'เวอร์ชัน 1.7', date: '16 ธ.ค. 2569', items: ['หน้าคอม: เมนูซ้ายย่อเป็นไอคอน ชี้เมาส์เพื่อขยาย หรือกดลูกศรให้เปิดค้าง', 'หน้าวันนี้บนคอม: การ์ดกระชับขึ้น หมวดเหลือแค่ไอคอน · นัดวันนี้กับโปรเจกต์ใกล้กำหนดย้ายมาไว้ใต้ปฏิทิน การ์ดกว้างเต็มจอ', 'ช่องเพิ่มงานทั้งหมด: ใส่วันกำหนดส่งได้'] },
@@ -1248,6 +1250,13 @@ const ACT = {
     const sel = $('.sheet')._sel; if (!sel?.size) return;
     sel.forEach((id) => { const x = byId('tasks', id); x.plannedFor = today(); x.movedFrom = null; });
     save(); closeSheet(); render(); toast(`ใส่ ${sel.size} งานในวันนี้แล้ว`);
+  },
+  // ทำสำเนา (ไอคอนในตารางงานทั้งหมด): งานใหม่ที่เหมือนเดิมทุกอย่าง แต่ยังไม่เสร็จ
+  copyItem: (el) => {
+    const list = el.dataset.kind === 'task' ? 'tasks' : 'todos', x = byId(list, el.dataset.id); if (!x) return;
+    const c = { ...x, id: uid(), title: x.title + ' (สำเนา)', done: false, doneAt: null, movedFrom: null };
+    if (list === 'tasks') c.order = tasksOf(x.projectId).length;
+    db[list].push(c); save(); render(); toast('ทำสำเนาแล้ว');
   },
   delItem: (el) => {
     if (!confirm('ลบรายการนี้?')) return;
@@ -1870,17 +1879,18 @@ function deskTable(t) {
     var x = it.ref, d = dateOfItem(it.kind, x), proj = it.kind === 'task' ? byId('projects', x.projectId) : null;
     var head = '';
     if (d !== last) { last = d; head = `<div class="trow tday ${d < t ? 'late' : ''}">${d < t ? 'ค้างจาก ' + fmtShort(d) : d === t ? 'วันนี้ · ' + fmtShort(d) : TH_DAY[dateOf(d).getDay()] + ' ' + fmtShort(d)}</div>`; }
-    return head + `<div class="trow"><button class="tick ${x.done ? 'on' : ''}" data-act="toggleItem" data-kind="${it.kind}" data-id="${x.id}" aria-label="ทำเสร็จ"></button>
+    return head + `<div class="trow">
       <button class="t" data-act="editItem" data-kind="${it.kind}" data-id="${x.id}">${sideTag(x)} ${esc(x.title)}</button>
       <span class="muted tproj">${proj ? esc(proj.name) : 'to-do ลอย'}</span>
       ${catSel(it.kind, x)}
       ${priSel(priOf(it), `data-set="pri" data-ref="${it.kind}:${x.id}"`)}
-      <input class="input tsel" type="date" data-set="date" data-ref="${it.kind}:${x.id}" value="${d || ''}"></div>`;
+      <input class="input tsel" type="date" data-set="date" data-ref="${it.kind}:${x.id}" value="${d || ''}">
+      <button class="icon-btn sm tcopy" data-act="copyItem" data-kind="${it.kind}" data-id="${x.id}" title="ทำสำเนา" aria-label="ทำสำเนา ${esc(x.title)}">${ic('copy', 16, 2)}</button></div>`;
   }).join('');
   return `<section class="dpanel dtable">
     <div class="dcard-h"><h2>งานทั้งหมด</h2><span class="muted">${items.length} งานที่ยังไม่เสร็จ</span></div>
 
-    ${rows ? '<div class="trow thead"><span></span><span>งาน</span><span>โปรเจกต์</span><span>หมวด</span><span>ความสำคัญ</span><span>วันที่ทำ</span></div>' : ''}
+    ${rows ? '<div class="trow thead"><span>งาน</span><span>โปรเจกต์</span><span>หมวด</span><span>ความสำคัญ</span><span>วันที่ทำ</span><span></span></div>' : ''}
     <div class="trows">${rows || '<div class="side-empty">ยังไม่มีงาน</div>'}</div>
     <form class="qadd" id="qadd">${ic('plus', 16, 2.2)}<input name="title" id="qadd-t" placeholder="พิมพ์งานใหม่ แล้วกด Enter" autocomplete="off" aria-label="ชื่องานใหม่">
       ${qf('ความสำคัญ', priSel(4, 'name="priority" aria-label="ความสำคัญ"'))}${qf('วันที่ทำ', `<input class="input tsel" type="date" name="date" value="${ui.qaddDate || t}" aria-label="วันที่ทำ">`)}${qf('กำหนดส่ง', '<input class="input tsel" type="date" name="due" aria-label="กำหนดส่ง">')}${qf('ฝั่ง', sideSelQ())}<button class="btn-d" type="submit">เพิ่ม</button></form></section>`;
